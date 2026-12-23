@@ -9,7 +9,7 @@ import React, {
 } from 'react';
 import * as Haptics from 'expo-haptics';
 
-import { INITIAL_TRACKS, type Track } from '@/data/mockTracks';
+import { INITIAL_TRACKS, PLAYLISTS, type Track } from '@/data/mockTracks';
 import {
   themes,
   type AccentMode,
@@ -17,6 +17,27 @@ import {
   type ThemeMode,
   type ThemeTokens,
 } from '@/theme/tokens';
+import {
+  initDatabase,
+  saveTracks,
+  getTracks,
+  toggleFavoriteDB,
+  updateCachedDB,
+  getPlaylistsDB,
+  savePlaylist,
+  addPlaybackHistory,
+  saveResumeState,
+  getResumeState,
+} from '@/db/database';
+import { scanLocalMusic } from '@/services/scannerService';
+import {
+  initAudioService,
+  getAudioPlayer,
+  playAudio,
+  pauseAudio,
+  seekAudio,
+  setPlaybackStatusListener,
+} from '@/services/audioService';
 
 export type AppTab = 'now' | 'library' | 'pocket';
 export type LibraryFilter = 'local' | 'online' | 'playlists' | 'favorites';
@@ -152,6 +173,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const updateTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  useEffect(() => {
+    async function loadData() {
+      await initDatabase();
+      await initAudioService();
+
+      // Load initial mock tracks if DB empty
+      const stored = await getTracks();
+      if (stored.length === 0) {
+        await saveTracks(INITIAL_TRACKS);
+        setTracks(INITIAL_TRACKS);
+      } else {
+        setTracks(stored);
+      }
+
+      // Initial scan
+      try {
+        const local = await scanLocalMusic();
+        setTracks((prev) => [...prev, ...local]);
+      } catch (e) {
+        console.warn('Scanner failed:', e);
+      }
+
+      // Setup playback listener
+      setPlaybackStatusListener(({ isPlaying: p, currentTime: t }) => {
+        setIsPlaying(p);
+        setCurrentTime(t);
+      });
+    }
+    loadData();
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -277,7 +329,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setCurrentId(id);
       setCurrentTime(0);
+
+      // Connect to native audio service if URI exists
+      const uri = (t as any).uri;
+      if (uri) {
+        getAudioPlayer(uri);
+        playAudio();
+      }
+
       setIsPlaying(true);
+      void addPlaybackHistory(id);
     },
     [tracks, isPlayable, showToast]
   );
@@ -289,22 +350,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setIsPlaying(true);
       return;
     }
+
+    const uri = (currentTrack as any).uri;
+    if (uri) {
+      if (isPlaying) {
+        pauseAudio();
+      } else {
+        playAudio();
+      }
+    }
+
     setIsPlaying((p) => !p);
   }, [isPlaying, isPlayable, currentTrack, nextTrack]);
 
   const seekTo = useCallback(
     (sec: number) => {
-      setCurrentTime(Math.max(0, Math.min(currentTrack.duration, sec)));
+      const target = Math.max(0, Math.min(currentTrack.duration, sec));
+      setCurrentTime(target);
+      const uri = (currentTrack as any).uri;
+      if (uri) {
+        seekAudio(target);
+      }
+      void saveResumeState(currentId, target);
     },
-    [currentTrack.duration]
+    [currentTrack, currentId]
   );
 
   const seekBy = useCallback(
     (deltaSec: number) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      setCurrentTime((prev) => Math.max(0, Math.min(currentTrack.duration, prev + deltaSec)));
+      setCurrentTime((prev) => {
+        const target = Math.max(0, Math.min(currentTrack.duration, prev + deltaSec));
+        const uri = (currentTrack as any).uri;
+        if (uri) {
+          seekAudio(target);
+        }
+        void saveResumeState(currentId, target);
+        return target;
+      });
     },
-    [currentTrack.duration]
+    [currentTrack, currentId]
   );
 
   const toggleFavorite = useCallback(
@@ -315,6 +400,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (t.id !== id) return t;
           const nextFav = !t.favorite;
           showToast(nextFav ? 'Ditambahkan ke Favorit' : 'Dihapus dari Favorit');
+          void toggleFavoriteDB(id, nextFav);
           return { ...t, favorite: nextFav };
         })
       );

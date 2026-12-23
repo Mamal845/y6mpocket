@@ -14,6 +14,7 @@ export interface Track {
   format: TrackFormat;
   bitrate: string;
   source: TrackSource;
+  uri?: string;
   cached?: boolean;
   sizeMb: number;
   ambient: string;
