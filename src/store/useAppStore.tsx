@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
 import { INITIAL_TRACKS, PLAYLISTS, type Track } from '@/data/mockTracks';
@@ -50,6 +51,8 @@ export interface EqState {
   mid: number;
   high: number;
 }
+
+const RESUME_SAVE_INTERVAL_MS = 8000;
 
 interface AppContextValue {
   // Theme & visuals
@@ -173,35 +176,98 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const updateTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const currentIdRef = useRef<string>(currentId);
+  const currentTimeRef = useRef<number>(currentTime);
+  const isPlayingRef = useRef<boolean>(isPlaying);
+  const isHydratedRef = useRef<boolean>(false);
+
   useEffect(() => {
+    currentIdRef.current = currentId;
+  }, [currentId]);
+
+  useEffect(() => {
+    currentTimeRef.current = currentTime;
+  }, [currentTime]);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+
+  const persistResumeState = useCallback((trackId?: string, position?: number) => {
+    if (!isHydratedRef.current) return;
+    const targetTrackId = trackId ?? currentIdRef.current;
+    const targetPos = position ?? currentTimeRef.current;
+    if (!targetTrackId) return;
+    void saveResumeState(targetTrackId, targetPos);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
     async function loadData() {
       await initDatabase();
       await initAudioService();
 
       // Load initial mock tracks if DB empty
-      const stored = await getTracks();
-      if (stored.length === 0) {
+      let loadedTracks = await getTracks();
+      if (loadedTracks.length === 0) {
         await saveTracks(INITIAL_TRACKS);
-        setTracks(INITIAL_TRACKS);
-      } else {
-        setTracks(stored);
+        loadedTracks = INITIAL_TRACKS;
       }
 
-      // Initial scan
+      // Initial scan, then reload from SQLite as single source of truth (prevents duplicates)
       try {
         const local = await scanLocalMusic();
-        setTracks((prev) => [...prev, ...local]);
+        if (local.length > 0) {
+          loadedTracks = await getTracks();
+        }
       } catch (e) {
         console.warn('Scanner failed:', e);
       }
 
+      if (cancelled) return;
+      setTracks(loadedTracks);
+      setQueue(loadedTracks.map((t) => t.id));
+
+      // Restore last saved resume state
+      const resume = await getResumeState();
+      if (cancelled) return;
+
+      if (resume) {
+        const matched = loadedTracks.find((t) => t.id === resume.trackId);
+        if (matched) {
+          const safePos = Math.max(0, Math.min(matched.duration, resume.position));
+          currentIdRef.current = matched.id;
+          currentTimeRef.current = safePos;
+          setCurrentId(matched.id);
+          setCurrentTime(safePos);
+        }
+      } else if (
+        loadedTracks.length > 0 &&
+        !loadedTracks.some((t) => t.id === currentIdRef.current)
+      ) {
+        currentIdRef.current = loadedTracks[0].id;
+        currentTimeRef.current = 0;
+        setCurrentId(loadedTracks[0].id);
+        setCurrentTime(0);
+      }
+
+      isHydratedRef.current = true;
+
       // Setup playback listener
       setPlaybackStatusListener(({ isPlaying: p, currentTime: t }) => {
+        if (cancelled) return;
+        isPlayingRef.current = p;
+        currentTimeRef.current = t;
         setIsPlaying(p);
         setCurrentTime(t);
       });
     }
-    loadData();
+
+    void loadData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const showToast = useCallback((msg: string) => {
@@ -237,21 +303,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         idx = shuffle ? Math.floor(Math.random() * len) : (idx + 1) % len;
         const candidate = tracks.find((t) => t.id === queue[idx]);
         if (candidate && isPlayable(candidate)) {
+          persistResumeState(currentIdRef.current, currentTimeRef.current);
+          currentIdRef.current = candidate.id;
+          currentTimeRef.current = 0;
           setCurrentId(candidate.id);
           setCurrentTime(0);
           if (autoFallback) showToast(`Auto-Fallback → ${candidate.title}`);
           return;
         }
       }
+      persistResumeState(currentIdRef.current, currentTimeRef.current);
+      isPlayingRef.current = false;
       setIsPlaying(false);
       showToast('Tidak ada lagu offline tersisa');
     },
-    [queue, currentId, shuffle, tracks, isPlayable, showToast]
+    [queue, currentId, shuffle, tracks, isPlayable, showToast, persistResumeState]
   );
 
   const prevTrack = useCallback(() => {
-    if (currentTime > 4) {
+    if (currentTimeRef.current > 4) {
+      currentTimeRef.current = 0;
       setCurrentTime(0);
+      persistResumeState(currentIdRef.current, 0);
       return;
     }
     const len = queue.length;
@@ -259,54 +332,87 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const idx = (queue.indexOf(currentId) - 1 + len) % len;
     const prev = tracks.find((t) => t.id === queue[idx]);
     if (prev && isPlayable(prev)) {
+      persistResumeState(currentIdRef.current, currentTimeRef.current);
+      currentIdRef.current = prev.id;
+      currentTimeRef.current = 0;
       setCurrentId(prev.id);
       setCurrentTime(0);
     } else {
+      currentTimeRef.current = 0;
       setCurrentTime(0);
+      persistResumeState(currentIdRef.current, 0);
       showToast('Lagu sebelumnya tidak tersedia offline');
     }
-  }, [currentTime, queue, currentId, tracks, isPlayable, showToast]);
+  }, [queue, currentId, tracks, isPlayable, showToast, persistResumeState]);
 
   // Simulated playback timer (visual shell only — no real audio engine in Fase 1)
   useEffect(() => {
     if (!isPlaying) return;
     const interval = setInterval(() => {
-      setCurrentTime((prev) => {
-        if (prev + 1 >= currentTrack.duration) {
-          if (repeat) return 0;
+      const next = currentTimeRef.current + 1;
+      if (next >= currentTrack.duration) {
+        if (repeat) {
+          currentTimeRef.current = 0;
+          setCurrentTime(0);
+        } else {
           nextTrack(false);
-          return 0;
         }
-        return prev + 1;
-      });
+        return;
+      }
+      currentTimeRef.current = next;
+      setCurrentTime(next);
     }, 1000);
     return () => clearInterval(interval);
   }, [isPlaying, currentTrack.duration, repeat, nextTrack]);
+
+  // Auto-save resume state every 8 seconds while playing
+  useEffect(() => {
+    if (!isPlaying) return;
+    const interval = setInterval(() => {
+      persistResumeState();
+    }, RESUME_SAVE_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [isPlaying, persistResumeState]);
+
+  // Auto-save resume state when app moves to background or inactive
+  useEffect(() => {
+    const handleAppStateChange = (nextState: AppStateStatus) => {
+      if (nextState === 'background' || nextState === 'inactive') {
+        persistResumeState();
+      }
+    };
+    const subscription = AppState.addEventListener('change', handleAppStateChange);
+    return () => {
+      subscription.remove();
+    };
+  }, [persistResumeState]);
 
   // Sleep timer countdown
   useEffect(() => {
     if (sleepSecondsLeft <= 0) return;
     const interval = setInterval(() => {
-      setSleepSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setIsPlaying(false);
-          setSleepMinutes(0);
-          showToast('Sleep timer selesai — pemutaran dijeda');
-          return 0;
-        }
-        return prev - 1;
-      });
+      if (sleepSecondsLeft <= 1) {
+        persistResumeState(currentIdRef.current, currentTimeRef.current);
+        isPlayingRef.current = false;
+        setIsPlaying(false);
+        setSleepMinutes(0);
+        setSleepSecondsLeft(0);
+        showToast('Sleep timer selesai — pemutaran dijeda');
+        return;
+      }
+      setSleepSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(interval);
-  }, [sleepSecondsLeft, showToast]);
+  }, [sleepSecondsLeft, showToast, persistResumeState]);
 
-  // Cleanup timers on unmount
+  // Cleanup timers and save final resume checkpoint on unmount
   useEffect(() => {
     return () => {
+      persistResumeState();
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (updateTimerRef.current) clearInterval(updateTimerRef.current);
     };
-  }, []);
+  }, [persistResumeState]);
 
   const setActiveTab = useCallback((tab: AppTab) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -327,6 +433,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      persistResumeState(currentIdRef.current, currentTimeRef.current);
+      currentIdRef.current = id;
+      currentTimeRef.current = 0;
       setCurrentId(id);
       setCurrentTime(0);
 
@@ -337,59 +446,62 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         playAudio();
       }
 
+      isPlayingRef.current = true;
       setIsPlaying(true);
       void addPlaybackHistory(id);
     },
-    [tracks, isPlayable, showToast]
+    [tracks, isPlayable, showToast, persistResumeState]
   );
 
   const togglePlay = useCallback(() => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (!isPlaying && !isPlayable(currentTrack)) {
       nextTrack(true);
+      isPlayingRef.current = true;
       setIsPlaying(true);
       return;
     }
 
     const uri = (currentTrack as any).uri;
-    if (uri) {
-      if (isPlaying) {
-        pauseAudio();
-      } else {
-        playAudio();
-      }
+    if (isPlaying) {
+      persistResumeState(currentIdRef.current, currentTimeRef.current);
+      if (uri) pauseAudio();
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+    } else {
+      if (uri) playAudio();
+      isPlayingRef.current = true;
+      setIsPlaying(true);
     }
-
-    setIsPlaying((p) => !p);
-  }, [isPlaying, isPlayable, currentTrack, nextTrack]);
+  }, [isPlaying, isPlayable, currentTrack, nextTrack, persistResumeState]);
 
   const seekTo = useCallback(
     (sec: number) => {
       const target = Math.max(0, Math.min(currentTrack.duration, sec));
+      currentTimeRef.current = target;
       setCurrentTime(target);
       const uri = (currentTrack as any).uri;
       if (uri) {
         seekAudio(target);
       }
-      void saveResumeState(currentId, target);
+      persistResumeState(currentIdRef.current, target);
     },
-    [currentTrack, currentId]
+    [currentTrack, persistResumeState]
   );
 
   const seekBy = useCallback(
     (deltaSec: number) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      setCurrentTime((prev) => {
-        const target = Math.max(0, Math.min(currentTrack.duration, prev + deltaSec));
-        const uri = (currentTrack as any).uri;
-        if (uri) {
-          seekAudio(target);
-        }
-        void saveResumeState(currentId, target);
-        return target;
-      });
+      const target = Math.max(0, Math.min(currentTrack.duration, currentTimeRef.current + deltaSec));
+      currentTimeRef.current = target;
+      setCurrentTime(target);
+      const uri = (currentTrack as any).uri;
+      if (uri) {
+        seekAudio(target);
+      }
+      persistResumeState(currentIdRef.current, target);
     },
-    [currentTrack, currentId]
+    [currentTrack, persistResumeState]
   );
 
   const toggleFavorite = useCallback(

@@ -64,31 +64,63 @@ export async function initDatabase(): Promise<void> {
   `);
 }
 
-export async function saveTracks(tracks: Track[]): Promise<void> {
-  const db = await getDB();
-  for (const track of tracks) {
-    await db.runAsync(
-      `INSERT OR REPLACE INTO tracks
-      (id, title, artist, duration, format, bitrate, source, uri, cached, sizeMb, ambient, favorite, artSeed, lyrics)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        track.id,
-        track.title,
-        track.artist,
-        track.duration,
-        track.format,
-        track.bitrate,
-        track.source,
-        (track as any).uri || null,
-        track.cached ? 1 : 0,
-        track.sizeMb,
-        track.ambient,
-        track.favorite ? 1 : 0,
-        track.artSeed,
-        JSON.stringify(track.lyrics || []),
-      ]
-    );
+function parseLyrics(raw: string | null): Track['lyrics'] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
   }
+}
+
+export async function saveTracks(tracks: Track[]): Promise<void> {
+  if (tracks.length === 0) return;
+
+  const db = await getDB();
+  await db.withTransactionAsync(async () => {
+    for (const track of tracks) {
+      await db.runAsync(
+        `INSERT INTO tracks
+        (id, title, artist, duration, format, bitrate, source, uri, cached, sizeMb, ambient, favorite, artSeed, lyrics)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          title = excluded.title,
+          artist = excluded.artist,
+          duration = excluded.duration,
+          format = excluded.format,
+          bitrate = excluded.bitrate,
+          source = excluded.source,
+          uri = excluded.uri,
+          cached = MAX(tracks.cached, excluded.cached),
+          sizeMb = excluded.sizeMb,
+          ambient = excluded.ambient,
+          favorite = tracks.favorite,
+          artSeed = excluded.artSeed,
+          lyrics = CASE
+            WHEN tracks.lyrics IS NOT NULL AND tracks.lyrics != '' AND tracks.lyrics != '[]'
+            THEN tracks.lyrics
+            ELSE excluded.lyrics
+          END`,
+        [
+          track.id,
+          track.title,
+          track.artist,
+          track.duration,
+          track.format,
+          track.bitrate,
+          track.source,
+          (track as any).uri || null,
+          track.cached ? 1 : 0,
+          track.sizeMb ?? 0,
+          track.ambient,
+          track.favorite ? 1 : 0,
+          track.artSeed,
+          JSON.stringify(track.lyrics || []),
+        ]
+      );
+    }
+  });
 }
 
 export async function getTracks(): Promise<Track[]> {
@@ -124,7 +156,7 @@ export async function getTracks(): Promise<Track[]> {
     ambient: row.ambient,
     favorite: row.favorite === 1,
     artSeed: row.artSeed,
-    lyrics: row.lyrics ? JSON.parse(row.lyrics) : [],
+    lyrics: parseLyrics(row.lyrics),
   })) as any[];
 }
 
@@ -190,9 +222,10 @@ export async function addPlaybackHistory(trackId: string): Promise<void> {
 
 export async function saveResumeState(trackId: string, position: number): Promise<void> {
   const db = await getDB();
+  const safePosition = Number.isFinite(position) && position > 0 ? Math.floor(position) : 0;
   await db.runAsync(
     'INSERT OR REPLACE INTO resume_state (key, track_id, position, updated_at) VALUES (?, ?, ?, ?)',
-    ['current', trackId, Math.floor(position), Date.now()]
+    ['current', trackId, safePosition, Date.now()]
   );
 }
 
