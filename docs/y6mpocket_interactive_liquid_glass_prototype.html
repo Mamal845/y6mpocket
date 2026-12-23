@@ -1,0 +1,2522 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Y6MPocket — Monochrome Liquid Glass Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       Y6MPocket Design Tokens — Monochrome Liquid Glass ("Quiet Motion")
+       ===================================================================== */
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-bounce: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+      /* Default: Obsidian (Dark) */
+      --bg-stage: #050506;
+      --bg-app: #09090B;
+      --bg-surface-flat: rgba(255, 255, 255, 0.03);
+      --bg-surface-flat-hover: rgba(255, 255, 255, 0.06);
+      --divider: rgba(255, 255, 255, 0.075);
+
+      --glass-bg: rgba(255, 255, 255, 0.09);
+      --glass-bg-strong: rgba(24, 24, 27, 0.74);
+      --glass-bg-pill: rgba(255, 255, 255, 0.13);
+      --glass-border-hi: rgba(255, 255, 255, 0.28);
+      --glass-border-lo: rgba(255, 255, 255, 0.05);
+      --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 55%);
+      --glass-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.14) inset;
+      --glass-blur: blur(26px) saturate(140%);
+
+      --text-primary: #FAFAFA;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --accent-solid: #FAFAFA;
+      --accent-solid-fg: #09090B;
+      --ambient-color: rgba(161, 161, 170, 0.14);
+      --ambient-opacity: 0;
+
+      --mask-bottom: linear-gradient(to top, rgba(9, 9, 11, 0.96) 0%, rgba(9, 9, 11, 0.6) 45%, rgba(9, 9, 11, 0) 100%);
+      --frame-bezel: #18181B;
+      --frame-border: rgba(255, 255, 255, 0.16);
+      --panel-bg: rgba(255, 255, 255, 0.04);
+      --panel-border: rgba(255, 255, 255, 0.09);
+      --orb-color: rgba(250, 250, 250, 0.16);
+      --orb-ring: rgba(255, 255, 255, 0.14);
+      --spec-color: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Frost Mode (Light) */
+    .theme-frost {
+      --bg-stage: #E4E4E7;
+      --bg-app: #F4F4F5;
+      --bg-surface-flat: rgba(24, 24, 27, 0.025);
+      --bg-surface-flat-hover: rgba(24, 24, 27, 0.055);
+      --divider: rgba(24, 24, 27, 0.08);
+
+      --glass-bg: rgba(255, 255, 255, 0.62);
+      --glass-bg-strong: rgba(244, 244, 245, 0.80);
+      --glass-bg-pill: rgba(255, 255, 255, 0.84);
+      --glass-border-hi: rgba(255, 255, 255, 0.92);
+      --glass-border-lo: rgba(24, 24, 27, 0.11);
+      --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.0) 60%);
+      --glass-shadow: 0 14px 36px rgba(24, 24, 27, 0.12), 0 1px 0 rgba(255, 255, 255, 0.85) inset;
+      --glass-blur: blur(24px) saturate(145%);
+
+      --text-primary: #18181B;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+      --accent-solid: #18181B;
+      --accent-solid-fg: #FAFAFA;
+
+      --mask-bottom: linear-gradient(to top, rgba(244, 244, 245, 0.96) 0%, rgba(244, 244, 245, 0.62) 45%, rgba(244, 244, 245, 0) 100%);
+      --frame-bezel: #27272A;
+      --frame-border: rgba(24, 24, 27, 0.22);
+      --panel-bg: rgba(255, 255, 255, 0.65);
+      --panel-border: rgba(24, 24, 27, 0.1);
+      --orb-color: rgba(24, 24, 27, 0.10);
+      --orb-ring: rgba(24, 24, 27, 0.10);
+      --spec-color: rgba(255, 255, 255, 0.72);
+    }
+
+    /* Lite Glass Mode for smooth 60fps on mid-range Android */
+    .perf-lite {
+      --glass-blur: blur(8px) saturate(110%);
+      --glass-bg: rgba(28, 28, 31, 0.84);
+      --glass-bg-strong: rgba(20, 20, 22, 0.94);
+    }
+    .theme-frost.perf-lite {
+      --glass-bg: rgba(250, 250, 252, 0.88);
+      --glass-bg-strong: rgba(244, 244, 245, 0.96);
+    }
+
+    .accent-ambient {
+      --ambient-opacity: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea { user-select: text; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-stage);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      min-height: 100dvh;
+      transition: background 0.45s var(--spring), color 0.35s var(--spring);
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Subtle stage radial ambiance on desktop */
+    .stage-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(640px circle at 28% 20%, rgba(255, 255, 255, 0.045), transparent 60%),
+        radial-gradient(520px circle at 78% 78%, rgba(255, 255, 255, 0.03), transparent 60%);
+      z-index: 0;
+    }
+    .theme-frost .stage-bg {
+      background:
+        radial-gradient(640px circle at 28% 20%, rgba(255, 255, 255, 0.7), transparent 60%),
+        radial-gradient(520px circle at 78% 78%, rgba(24, 24, 27, 0.05), transparent 60%);
+    }
+
+    /* =====================================================================
+       Android Smartphone Bezel (Desktop/Tablet) & Edge-to-Edge (Mobile)
+       ===================================================================== */
+    .showcase-wrap {
+      position: relative;
+      z-index: 1;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5rem;
+      padding: 1.5rem;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: 390px;
+      height: min(844px, calc(100dvh - 3rem));
+      border-radius: 48px;
+      padding: 10px;
+      background: linear-gradient(155deg, #27272A 0%, #111113 42%, #18181B 100%);
+      box-shadow:
+        0 40px 90px -20px rgba(0, 0, 0, 0.75),
+        0 0 0 1px rgba(255, 255, 255, 0.14),
+        0 1px 1px rgba(255, 255, 255, 0.25) inset;
+      transition: all 0.55s var(--spring);
+      flex-shrink: 0;
+    }
+    .theme-frost .phone-frame {
+      box-shadow:
+        0 34px 80px -24px rgba(24, 24, 27, 0.38),
+        0 0 0 1px rgba(255, 255, 255, 0.5),
+        0 1px 1px rgba(255, 255, 255, 0.35) inset;
+    }
+
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 38px;
+      background: var(--bg-app);
+      overflow: hidden;
+      transition: background 0.45s var(--spring), border-radius 0.45s var(--spring);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Fullscreen Showcase Mode */
+    body.is-fullscreen .showcase-wrap {
+      padding: 0;
+    }
+    body.is-fullscreen .phone-frame {
+      width: 100vw;
+      height: 100dvh;
+      max-width: 100vw;
+      padding: 0;
+      border-radius: 0;
+      background: var(--bg-app);
+      box-shadow: none;
+    }
+    body.is-fullscreen .phone-screen {
+      border-radius: 0;
+    }
+    body.is-fullscreen .punch-hole,
+    body.is-fullscreen .control-panel {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(16px);
+    }
+    body.is-fullscreen .control-panel {
+      display: none;
+    }
+    body.is-fullscreen .exit-fullscreen-btn {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .exit-fullscreen-btn {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s var(--spring);
+    }
+
+    /* Mobile: always edge-to-edge */
+    @media (max-width: 820px) {
+      .showcase-wrap {
+        padding: 0;
+        display: block;
+      }
+      .phone-frame {
+        width: 100vw;
+        height: 100dvh;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+        background: var(--bg-app);
+      }
+      .phone-screen {
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .punch-hole,
+      .control-panel {
+        display: none !important;
+      }
+    }
+
+    .punch-hole {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      background: #050506;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 4px rgba(0, 0, 0, 0.9) inset;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    /* =====================================================================
+       Liquid Glass Primitives (Floating Controls ONLY)
+       ===================================================================== */
+    .glass {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      box-shadow: var(--glass-shadow);
+      overflow: hidden;
+    }
+    .glass-strong {
+      position: relative;
+      background: var(--glass-bg-strong);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      box-shadow: var(--glass-shadow);
+      overflow: hidden;
+    }
+    /* Specular gradient 1px border mask */
+    .glass::before,
+    .glass-strong::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(145deg, var(--glass-border-hi) 0%, var(--glass-border-lo) 50%, var(--glass-border-hi) 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+    /* Top inner sheen + pointer-tracking liquid specular highlight */
+    .glass::after,
+    .glass-strong::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background:
+        radial-gradient(120px circle at var(--mx, 50%) var(--my, 15%), var(--spec-color), transparent 72%),
+        var(--glass-sheen);
+      opacity: 0.65;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .perf-lite .glass::after,
+    .perf-lite .glass-strong::after {
+      background: var(--glass-sheen);
+      opacity: 0.35;
+    }
+
+    .liquid-press {
+      transition: transform 0.38s var(--spring-bounce), background-color 0.25s ease, opacity 0.25s ease;
+      cursor: pointer;
+    }
+    .liquid-press:active {
+      transform: scale(0.93);
+    }
+
+    /* Soft Ambient Tint layer behind glass */
+    .ambient-layer {
+      position: absolute;
+      inset: -40px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: var(--ambient-opacity);
+      background:
+        radial-gradient(280px circle at 22% 16%, var(--ambient-color), transparent 68%),
+        radial-gradient(300px circle at 82% 82%, var(--ambient-color), transparent 68%);
+      transition: opacity 0.6s var(--spring), background 0.8s ease;
+    }
+    .perf-lite .ambient-layer {
+      display: none;
+    }
+
+    /* =====================================================================
+       Scroll Area & Bottom Mask
+       ===================================================================== */
+    .app-scroll {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-top: 86px;
+      padding-bottom: 168px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      z-index: 1;
+    }
+    .app-scroll::-webkit-scrollbar { display: none; }
+
+    .bottom-fade-mask {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 150px;
+      background: var(--mask-bottom);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Screen view transitions */
+    .tab-view {
+      display: none;
+      animation: tabFadeIn 0.42s var(--spring);
+    }
+    .tab-view.active {
+      display: block;
+    }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =====================================================================
+       Flat List Rows (No Glass on Rows — High Readability)
+       ===================================================================== */
+    .track-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      border-bottom: 1px solid var(--divider);
+      transition: background 0.2s ease, opacity 0.3s ease, transform 0.25s var(--spring);
+      cursor: pointer;
+    }
+    .track-row:last-child { border-bottom-color: transparent; }
+    .track-row:hover { background: var(--bg-surface-flat-hover); }
+    .track-row:active { transform: scale(0.985); }
+    .track-row.is-active { background: var(--bg-surface-flat-hover); }
+    .track-row.is-offline-dim { opacity: 0.42; }
+
+    /* =====================================================================
+       Mini-Player & Full-Screen Player Morphing
+       ===================================================================== */
+    .mini-player-wrap {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 86px;
+      z-index: 30;
+      transition: transform 0.45s var(--spring), opacity 0.35s var(--spring);
+    }
+    .mini-player {
+      border-radius: 999px;
+      padding: 8px 10px 8px 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      touch-action: pan-y;
+    }
+    .mini-progress-rail {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 2px;
+      height: 2px;
+      background: rgba(128, 128, 134, 0.24);
+      border-radius: 999px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .mini-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--text-primary);
+      border-radius: 999px;
+      transition: width 0.2s linear;
+    }
+
+    /* Full Player Overlay */
+    .full-player {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+      transform: translateY(100%) scale(0.96);
+      opacity: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      transition: transform 0.56s var(--spring), opacity 0.38s var(--spring);
+      overflow: hidden;
+    }
+    .full-player.open {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .full-player-ambient {
+      position: absolute;
+      inset: -30px;
+      background:
+        radial-gradient(320px circle at 50% 30%, var(--ambient-color), transparent 72%),
+        radial-gradient(280px circle at 50% 85%, var(--ambient-color), transparent 70%);
+      opacity: var(--ambient-opacity);
+      transition: opacity 0.6s ease, background 0.8s ease;
+      pointer-events: none;
+    }
+
+    /* Audio-Reactive Monochrome Liquid Orb */
+    .liquid-orb-wrap {
+      position: relative;
+      width: 248px;
+      height: 248px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .orb-blob {
+      position: absolute;
+      inset: -26px;
+      border-radius: 44% 56% 52% 48% / 48% 44% 56% 52%;
+      background: radial-gradient(circle at 42% 38%, var(--orb-color) 0%, transparent 72%);
+      filter: blur(18px);
+      animation: orbMorph 11s ease-in-out infinite alternate;
+      transform: scale(var(--orb-scale, 1));
+      transition: transform 0.12s linear;
+      pointer-events: none;
+    }
+    .orb-ring {
+      position: absolute;
+      inset: -12px;
+      border-radius: 34px;
+      border: 1px solid var(--orb-ring);
+      transform: scale(var(--ring-scale, 1));
+      opacity: 0.6;
+      transition: transform 0.14s linear, opacity 0.3s ease;
+      pointer-events: none;
+    }
+    .perf-lite .orb-blob,
+    .perf-lite .orb-ring {
+      animation: none;
+      filter: none;
+      opacity: 0.18;
+    }
+    @keyframes orbMorph {
+      0% { border-radius: 44% 56% 52% 48% / 48% 44% 56% 52%; transform: rotate(0deg) scale(var(--orb-scale, 1)); }
+      50% { border-radius: 58% 42% 46% 54% / 52% 58% 42% 48%; transform: rotate(10deg) scale(var(--orb-scale, 1)); }
+      100% { border-radius: 48% 52% 60% 40% / 42% 48% 52% 58%; transform: rotate(-8deg) scale(var(--orb-scale, 1)); }
+    }
+
+    /* Double-tap seek ripple */
+    .seek-ripple {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%) scale(0.8);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s var(--spring);
+      z-index: 5;
+    }
+    .seek-ripple.show {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+
+    /* Dynamic Scrubbing Progress Bar (3px -> 14px capsule on hover/drag) */
+    .scrub-zone {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .scrub-track {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(128, 128, 134, 0.25);
+      transition: height 0.28s var(--spring), background 0.2s ease;
+      overflow: hidden;
+    }
+    .scrub-zone:hover .scrub-track,
+    .scrub-zone.scrubbing .scrub-track {
+      height: 14px;
+      background: rgba(128, 128, 134, 0.32);
+      box-shadow: 0 0 0 1px var(--glass-border-lo) inset;
+    }
+    .scrub-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--text-primary);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+    .scrub-tooltip {
+      position: absolute;
+      top: -28px;
+      transform: translateX(-50%) scale(0.85);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s var(--spring);
+      background: var(--accent-solid);
+      color: var(--accent-solid-fg);
+    }
+    .scrub-zone.scrubbing .scrub-tooltip {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Synced Lyrics with Depth Blur */
+    .lyric-line {
+      font-size: 18px;
+      line-height: 1.5;
+      font-weight: 500;
+      padding: 10px 4px;
+      color: var(--text-secondary);
+      opacity: 0.35;
+      filter: blur(1.6px);
+      transform: scale(0.97);
+      transform-origin: left center;
+      transition: all 0.42s var(--spring);
+      cursor: pointer;
+    }
+    .lyric-line.near {
+      opacity: 0.62;
+      filter: blur(0.6px);
+    }
+    .lyric-line.active {
+      color: var(--text-primary);
+      opacity: 1;
+      filter: blur(0px);
+      font-weight: 600;
+      transform: scale(1.02);
+    }
+
+    /* Glass Segmented Control (sliding thumb) */
+    .seg-wrap {
+      position: relative;
+      display: grid;
+      border-radius: 999px;
+      padding: 4px;
+    }
+    .seg-thumb {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      border-radius: 999px;
+      background: var(--accent-solid);
+      transition: transform 0.38s var(--spring), width 0.38s var(--spring);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      text-align: center;
+      color: var(--text-secondary);
+      transition: color 0.25s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn.active {
+      color: var(--accent-solid-fg);
+    }
+
+    /* Minimal Monochrome Range Sliders (EQ) */
+    input[type="range"].mono-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(128, 128, 134, 0.28);
+      outline: none;
+    }
+    input[type="range"].mono-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--accent-solid);
+      border: 2px solid var(--bg-app);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.2s var(--spring);
+    }
+    input[type="range"].mono-slider::-webkit-slider-thumb:active {
+      transform: scale(1.22);
+    }
+
+    /* Minimal Toggle Switch */
+    .mono-toggle {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(128, 128, 134, 0.28);
+      padding: 3px;
+      transition: background 0.3s var(--spring);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .mono-toggle.on {
+      background: var(--accent-solid);
+    }
+    .mono-toggle-knob {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: transform 0.35s var(--spring-bounce), background 0.3s ease;
+    }
+    .mono-toggle.on .mono-toggle-knob {
+      transform: translateX(20px);
+      background: var(--accent-solid-fg);
+    }
+
+    /* Search Sheet & Restart Overlay */
+    .sheet-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 45;
+      background: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .sheet-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .search-sheet {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 52px;
+      bottom: 24px;
+      border-radius: 28px;
+      transform: translateY(28px) scale(0.96);
+      opacity: 0;
+      transition: transform 0.44s var(--spring), opacity 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+    .sheet-overlay.open .search-sheet {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Pocket Mode Overlay */
+    .pocket-lock-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 55;
+      background: rgba(9, 9, 11, 0.88);
+      backdrop-filter: blur(22px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #FAFAFA;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s var(--spring);
+    }
+    .pocket-lock-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Restart / Applying Update Overlay */
+    .restart-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 70;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(30px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s var(--spring);
+    }
+    .restart-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Toast */
+    .app-toast {
+      position: absolute;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 65;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s var(--spring);
+      white-space: nowrap;
+    }
+    .app-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Utility for hiding horizontal scrollbars */
+    .no-scrollbar { scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+
+    /* Desktop Control Panel */
+    .control-panel {
+      width: 280px;
+      padding: 20px;
+      border-radius: 26px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(18px);
+      transition: all 0.4s var(--spring);
+    }
+    .ctrl-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s var(--spring);
+    }
+    .ctrl-btn:hover {
+      background: var(--bg-surface-flat-hover);
+    }
+    .ctrl-btn:active {
+      transform: scale(0.97);
+    }
+    .ctrl-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-solid);
+      color: var(--accent-solid-fg);
+    }
+
+    /* Subtle pulse animation */
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-soft-pulse {
+      animation: softPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      animation: spinSlow 1.1s linear infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-bg"></div>
+
+  <!-- Exit Fullscreen Floating Pill (only visible in fullscreen desktop mode) -->
+  <button id="btn-exit-fullscreen" class="exit-fullscreen-btn glass liquid-press px-3.5 py-2 rounded-full text-xs font-medium flex items-center gap-2" style="color:var(--text-primary)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+    <span>Tampilkan Frame</span>
+  </button>
+
+  <main class="showcase-wrap">
+    <!-- =================================================================
+         ANDROID SMARTPHONE FRAME
+         ================================================================= -->
+    <div class="phone-frame" id="phone-frame">
+      <div class="punch-hole"></div>
+      <div class="phone-screen" id="phone-screen">
+        <!-- Soft Ambient Tint Background -->
+        <div class="ambient-layer" id="ambient-layer"></div>
+
+        <!-- Subtle Android Status Bar -->
+        <div class="absolute top-0 left-0 right-0 h-8 px-6 flex items-center justify-between text-[11px] font-medium z-40 pointer-events-none" style="color:var(--text-primary); opacity:0.86;">
+          <span class="tabular-nums" id="status-clock">21:34</span>
+          <div class="flex items-center gap-1.5">
+            <!-- Signal icon -->
+            <svg id="status-signal-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="16" width="3" height="6" rx="1"/><rect x="7" y="12" width="3" height="10" rx="1"/><rect x="12" y="8" width="3" height="14" rx="1"/><rect x="17" y="4" width="3" height="18" rx="1"/></svg>
+            <!-- Wi-Fi icon -->
+            <svg id="status-wifi-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+            <!-- Battery -->
+            <div class="flex items-center gap-0.5 ml-0.5">
+              <div class="w-5 h-2.5 rounded-[3px] border border-current p-[1.5px] flex items-center">
+                <div class="h-full w-4/5 bg-current rounded-[1px]"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Top App Bar -->
+        <header class="absolute top-8 left-0 right-0 px-4 py-2 flex items-center justify-between z-30 pointer-events-none">
+          <div class="pointer-events-auto flex items-center gap-2">
+            <div class="w-6 h-6 rounded-lg flex items-center justify-center" style="background:var(--accent-solid); color:var(--accent-solid-fg)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <span class="text-[15px] font-semibold tracking-tight" style="color:var(--text-primary)">Y6MPocket</span>
+          </div>
+          <button id="header-conn-pill" class="pointer-events-auto glass liquid-press px-3 py-1.5 rounded-full flex items-center gap-1.5 text-[11px] font-medium" style="color:var(--text-primary)" title="Klik untuk ganti mode Online/Offline">
+            <span id="conn-dot" class="w-1.5 h-1.5 rounded-full" style="background:var(--text-primary)"></span>
+            <span id="conn-label">Online · Hybrid</span>
+          </button>
+        </header>
+
+        <!-- Toast Feedback -->
+        <div id="app-toast" class="app-toast glass-strong" style="color:var(--text-primary)"></div>
+
+        <!-- =============================================================
+             SCROLLABLE CONTENT AREA
+             ============================================================= -->
+        <div class="app-scroll px-4" id="app-scroll">
+
+          <!-- ==================== TAB 1: NOW ==================== -->
+          <section id="tab-now" class="tab-view active space-y-5">
+            <!-- Incoming OTA Update Banner (Hidden until triggered) -->
+            <button id="ota-banner" class="hidden w-full glass liquid-press rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-left">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style="background:var(--accent-solid); color:var(--accent-solid-fg)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold truncate" id="ota-banner-title">Update v1.0.1 tersedia</div>
+                  <div class="text-[11px] truncate" style="color:var(--text-secondary)" id="ota-banner-sub">L1 Expo Update · Siap diterapkan</div>
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0" style="background:var(--accent-solid); color:var(--accent-solid-fg)">Terapkan</span>
+            </button>
+
+            <!-- Greeting & Version Tag -->
+            <div class="flex items-end justify-between px-0.5">
+              <div>
+                <p class="text-[11px] font-medium uppercase tracking-[0.14em]" style="color:var(--text-muted)">Quiet Motion, Pure Glass</p>
+                <h1 class="text-2xl font-semibold tracking-tight mt-0.5">Now</h1>
+              </div>
+              <span class="text-[11px] tabular-nums font-medium px-2 py-0.5 rounded-full border" style="border-color:var(--divider); color:var(--text-secondary)" id="now-version-badge">v1.0.0</span>
+            </div>
+
+            <!-- Quick Resume Hero Card (Floating Glass) -->
+            <div class="glass rounded-[26px] p-4 space-y-3.5" id="hero-resume-card">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-medium uppercase tracking-wider" style="color:var(--text-secondary)">Lanjutkan Memutar</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border tabular-nums" style="border-color:var(--divider); color:var(--text-primary)" id="hero-format">FLAC</span>
+              </div>
+              <div class="flex items-center gap-3.5">
+                <div id="hero-art" class="w-16 h-16 rounded-2xl overflow-hidden shrink-0 cursor-pointer liquid-press" style="box-shadow: 0 8px 20px rgba(0,0,0,0.3)"></div>
+                <div class="min-w-0 flex-1 cursor-pointer" id="hero-info-click">
+                  <div class="text-[16px] font-semibold truncate tracking-tight" id="hero-title">Senja di Cisarua</div>
+                  <div class="text-[13px] truncate mt-0.5" style="color:var(--text-secondary)" id="hero-artist">Raka Pradipta</div>
+                  <div class="mt-2 h-[3px] w-full rounded-full overflow-hidden" style="background:rgba(128,128,134,0.22)">
+                    <div id="hero-progress" class="h-full rounded-full transition-all duration-200" style="width:0%; background:var(--text-primary)"></div>
+                  </div>
+                </div>
+                <button id="hero-play-btn" class="glass liquid-press w-12 h-12 rounded-full flex items-center justify-center shrink-0" style="background:var(--accent-solid); color:var(--accent-solid-fg)">
+                  <svg id="hero-play-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Horizontal Scroll: Offline Ready -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between px-0.5">
+                <h2 class="text-sm font-semibold tracking-tight">Offline Ready</h2>
+                <button class="text-[11px] font-medium" style="color:var(--text-secondary)" onclick="switchTab('library'); setLibFilter('local');">Lihat semua</button>
+              </div>
+              <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4" id="now-offline-row"></div>
+            </div>
+
+            <!-- Minimal Monochrome Listening Stats Card -->
+            <div class="rounded-[24px] p-4 border space-y-3" style="border-color:var(--divider); background:var(--bg-surface-flat)">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold">Statistik Saku · Hari Ini</span>
+                <span class="text-[11px] tabular-nums" style="color:var(--text-muted)">Monochrome Mix</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 pt-0.5">
+                <div>
+                  <div class="text-xl font-semibold tabular-nums" id="stat-minutes">42</div>
+                  <div class="text-[10px]" style="color:var(--text-secondary)">Menit dengar</div>
+                </div>
+                <div>
+                  <div class="text-xl font-semibold tabular-nums" id="stat-offline-count">5</div>
+                  <div class="text-[10px]" style="color:var(--text-secondary)">Siap offline</div>
+                </div>
+                <div>
+                  <div class="text-xl font-semibold tabular-nums" id="stat-fav-count">3</div>
+                  <div class="text-[10px]" style="color:var(--text-secondary)">Favorit</div>
+                </div>
+              </div>
+              <!-- Crisp SVG Sparkline -->
+              <svg viewBox="0 0 300 44" class="w-full h-11 overflow-visible">
+                <path d="M0,34 L38,26 L75,30 L112,14 L150,20 L188,8 L225,18 L262,12 L300,22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                <circle cx="188" cy="8" r="3" fill="currentColor"/>
+                <path d="M0,34 L38,26 L75,30 L112,14 L150,20 L188,8 L225,18 L262,12 L300,22 L300,44 L0,44 Z" fill="currentColor" opacity="0.06"/>
+              </svg>
+            </div>
+
+            <!-- Recently Played -->
+            <div class="space-y-2">
+              <h2 class="text-sm font-semibold tracking-tight px-0.5">Terakhir Diputar</h2>
+              <div id="now-recent-list" class="divide-y" style="border-color:var(--divider)"></div>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 2: LIBRARY ==================== -->
+          <section id="tab-library" class="tab-view space-y-4">
+            <div class="px-0.5 flex items-end justify-between">
+              <div>
+                <p class="text-[11px] font-medium uppercase tracking-[0.14em]" style="color:var(--text-muted)">Koleksi Audio</p>
+                <h1 class="text-2xl font-semibold tracking-tight mt-0.5">Library</h1>
+              </div>
+              <span class="text-[11px] tabular-nums" style="color:var(--text-secondary)" id="lib-count-label">8 lagu</span>
+            </div>
+
+            <!-- Glass Segmented Switcher Pill -->
+            <div class="glass seg-wrap grid-cols-4" id="lib-seg">
+              <div class="seg-thumb" id="lib-seg-thumb"></div>
+              <button class="seg-btn active" data-filter="local">Local</button>
+              <button class="seg-btn" data-filter="online">Online</button>
+              <button class="seg-btn" data-filter="playlists">Playlists</button>
+              <button class="seg-btn" data-filter="favorites">Favorites</button>
+            </div>
+
+            <!-- Offline info banner when disconnected in Online tab -->
+            <div id="lib-offline-note" class="hidden rounded-2xl border px-3.5 py-2.5 text-[11px] flex items-center justify-between" style="border-color:var(--divider); color:var(--text-secondary); background:var(--bg-surface-flat)">
+              <span>Koneksi terputus — lagu online belum tersimpan dilewati otomatis.</span>
+              <span class="font-semibold ml-2 shrink-0" style="color:var(--text-primary)">Offline</span>
+            </div>
+
+            <!-- Flat Song List (No glass on rows) -->
+            <div id="library-content" class="pb-4"></div>
+          </section>
+
+          <!-- ==================== TAB 3: POCKET ==================== -->
+          <section id="tab-pocket" class="tab-view space-y-4">
+            <div class="px-0.5">
+              <p class="text-[11px] font-medium uppercase tracking-[0.14em]" style="color:var(--text-muted)">Pengaturan &amp; Update</p>
+              <h1 class="text-2xl font-semibold tracking-tight mt-0.5">Pocket</h1>
+            </div>
+
+            <!-- Hero Glass Card: App Update Center -->
+            <div class="glass rounded-[26px] p-4 space-y-3.5" id="update-center-card">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h2 class="text-sm font-semibold">App Update Center</h2>
+                  </div>
+                  <p class="text-[11px] tabular-nums mt-0.5" style="color:var(--text-secondary)" id="upd-current-version">Versi saat ini: v1.0.0 · OTA #1</p>
+                </div>
+                <div class="flex flex-col items-end gap-1">
+                  <span class="text-[9px] font-semibold px-2 py-0.5 rounded-full border" style="border-color:var(--divider); color:var(--text-secondary)">L1: Expo Update OTA</span>
+                  <span class="text-[9px] font-semibold px-2 py-0.5 rounded-full border" style="border-color:var(--divider); color:var(--text-secondary)">L2: GitHub APK</span>
+                </div>
+              </div>
+
+              <!-- Layer Simulator Selector -->
+              <div class="flex gap-1.5 p-1 rounded-full border" style="border-color:var(--divider); background:var(--bg-surface-flat)">
+                <button id="sim-l1-btn" class="flex-1 text-[11px] font-medium py-1.5 rounded-full transition-all" style="background:var(--accent-solid); color:var(--accent-solid-fg)">Simulasi L1 (OTA)</button>
+                <button id="sim-l2-btn" class="flex-1 text-[11px] font-medium py-1.5 rounded-full transition-all" style="color:var(--text-secondary)">Simulasi L2 (APK v1.2.0)</button>
+              </div>
+
+              <!-- Changelog Preview -->
+              <div id="upd-changelog" class="rounded-2xl border p-3 text-[11px] space-y-1.5" style="border-color:var(--divider); background:var(--bg-surface-flat); color:var(--text-secondary)">
+                <div class="font-semibold text-[11px]" style="color:var(--text-primary)" id="upd-changelog-title">Catatan Rilis v1.0.1 (OTA Cepat)</div>
+                <ul class="list-disc list-inside space-y-0.5" id="upd-changelog-list">
+                  <li>Animasi specular shimmer lebih halus di 120Hz</li>
+                  <li>Optimasi memori SQLite cache offline</li>
+                  <li>Tanpa unduh ulang APK — restart 2 detik</li>
+                </ul>
+              </div>
+
+              <!-- Progress Bar (shown during download) -->
+              <div id="upd-progress-wrap" class="hidden space-y-1.5">
+                <div class="flex justify-between text-[11px] tabular-nums">
+                  <span id="upd-progress-status" style="color:var(--text-secondary)">Mengunduh paket...</span>
+                  <span id="upd-progress-pct" class="font-semibold">0%</span>
+                </div>
+                <div class="h-2 rounded-full overflow-hidden" style="background:rgba(128,128,134,0.22)">
+                  <div id="upd-progress-bar" class="h-full rounded-full transition-all duration-150" style="width:0%; background:var(--text-primary)"></div>
+                </div>
+              </div>
+
+              <button id="btn-check-update" class="liquid-press w-full py-2.5 px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2" style="background:var(--accent-solid); color:var(--accent-solid-fg)">
+                <svg id="upd-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                <span id="upd-btn-text">Cek &amp; Terapkan Update</span>
+              </button>
+
+              <div class="flex justify-end">
+                <button id="btn-reset-update" class="text-[10px] underline-offset-2 hover:underline" style="color:var(--text-muted)">Reset Demo Update</button>
+              </div>
+            </div>
+
+            <!-- Settings Group: Mode & Visual -->
+            <div class="rounded-[24px] border divide-y" style="border-color:var(--divider); background:var(--bg-surface-flat)">
+              <div class="flex items-center justify-between px-4 py-3">
+                <div>
+                  <div class="text-[13px] font-medium">Offline-Only Mode</div>
+                  <div class="text-[11px]" style="color:var(--text-secondary)">Hanya putar file lokal &amp; cache</div>
+                </div>
+                <button class="mono-toggle" id="toggle-offline-only" aria-label="Offline Only"><div class="mono-toggle-knob"></div></button>
+              </div>
+              <div class="flex items-center justify-between px-4 py-3">
+                <div>
+                  <div class="text-[13px] font-medium">Tema Kaca</div>
+                  <div class="text-[11px]" style="color:var(--text-secondary)" id="label-theme">Obsidian (Dark)</div>
+                </div>
+                <button class="text-[11px] font-semibold px-3 py-1.5 rounded-full border liquid-press" style="border-color:var(--divider)" id="btn-pocket-theme">Ganti</button>
+              </div>
+              <div class="flex items-center justify-between px-4 py-3">
+                <div>
+                  <div class="text-[13px] font-medium">Mode Aksen</div>
+                  <div class="text-[11px]" style="color:var(--text-secondary)" id="label-accent">Pure Mono</div>
+                </div>
+                <button class="mono-toggle" id="toggle-ambient-accent" aria-label="Ambient Tint"><div class="mono-toggle-knob"></div></button>
+              </div>
+              <div class="flex items-center justify-between px-4 py-3">
+                <div>
+                  <div class="text-[13px] font-medium">Performa Kaca</div>
+                  <div class="text-[11px]" style="color:var(--text-secondary)" id="label-perf">Smooth Glass</div>
+                </div>
+                <button class="mono-toggle" id="toggle-lite-glass" aria-label="Lite Glass"><div class="mono-toggle-knob"></div></button>
+              </div>
+              <div class="flex items-center justify-between px-4 py-3">
+                <div>
+                  <div class="text-[13px] font-medium">Web Audio Synth</div>
+                  <div class="text-[11px]" style="color:var(--text-secondary)" id="label-audio">Aktif (Lo-Fi Chord)</div>
+                </div>
+                <button class="mono-toggle on" id="toggle-audio-mute" aria-label="Audio Synth"><div class="mono-toggle-knob"></div></button>
+              </div>
+            </div>
+
+            <!-- 3-Band Minimalist Equalizer (Connected to Web Audio BiquadFilters) -->
+            <div class="rounded-[24px] border p-4 space-y-3" style="border-color:var(--divider); background:var(--bg-surface-flat)">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[13px] font-semibold">Equalizer 3-Band</h3>
+                <button id="btn-eq-reset" class="text-[10px] font-medium" style="color:var(--text-secondary)">Reset Flat</button>
+              </div>
+              <div class="space-y-2.5 text-[11px]">
+                <div class="flex items-center gap-3">
+                  <span class="w-9 font-medium" style="color:var(--text-secondary)">Low</span>
+                  <input type="range" min="-12" max="12" value="0" step="1" class="mono-slider flex-1" id="eq-low" />
+                  <span class="w-9 text-right tabular-nums" id="eq-low-val">0 dB</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="w-9 font-medium" style="color:var(--text-secondary)">Mid</span>
+                  <input type="range" min="-12" max="12" value="0" step="1" class="mono-slider flex-1" id="eq-mid" />
+                  <span class="w-9 text-right tabular-nums" id="eq-mid-val">0 dB</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="w-9 font-medium" style="color:var(--text-secondary)">Air</span>
+                  <input type="range" min="-12" max="12" value="0" step="1" class="mono-slider flex-1" id="eq-high" />
+                  <span class="w-9 text-right tabular-nums" id="eq-high-val">0 dB</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sleep Timer -->
+            <div class="rounded-[24px] border p-4 space-y-3" style="border-color:var(--divider); background:var(--bg-surface-flat)">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[13px] font-semibold">Sleep Timer</h3>
+                <span class="text-[11px] tabular-nums" style="color:var(--text-secondary)" id="sleep-status">Off</span>
+              </div>
+              <div class="grid grid-cols-4 gap-2" id="sleep-pills">
+                <button data-min="0" class="sleep-pill py-1.5 rounded-full text-[11px] font-semibold border transition-all" style="background:var(--accent-solid); color:var(--accent-solid-fg); border-color:transparent">Off</button>
+                <button data-min="15" class="sleep-pill py-1.5 rounded-full text-[11px] font-medium border transition-all" style="border-color:var(--divider); color:var(--text-secondary)">15m</button>
+                <button data-min="30" class="sleep-pill py-1.5 rounded-full text-[11px] font-medium border transition-all" style="border-color:var(--divider); color:var(--text-secondary)">30m</button>
+                <button data-min="60" class="sleep-pill py-1.5 rounded-full text-[11px] font-medium border transition-all" style="border-color:var(--divider); color:var(--text-secondary)">60m</button>
+              </div>
+            </div>
+
+            <!-- Cache Management -->
+            <div class="rounded-[24px] border p-4 space-y-2.5" style="border-color:var(--divider); background:var(--bg-surface-flat)">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[13px] font-semibold">Manajemen Cache</h3>
+                <span class="text-[11px] tabular-nums" style="color:var(--text-secondary)" id="cache-label">0 MB / 500 MB</span>
+              </div>
+              <div class="h-1.5 rounded-full overflow-hidden" style="background:rgba(128,128,134,0.22)">
+                <div id="cache-bar" class="h-full rounded-full transition-all duration-300" style="width:2%; background:var(--text-primary)"></div>
+              </div>
+              <button id="btn-clear-cache" class="liquid-press text-[11px] font-medium pt-1" style="color:var(--text-secondary)">Bersihkan Cache Lagu Online</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Soft Bottom Fade Mask -->
+        <div class="bottom-fade-mask"></div>
+
+        <!-- =============================================================
+             FLOATING MINI-PLAYER PILL (Above Dock)
+             ============================================================= -->
+        <div class="mini-player-wrap" id="mini-player-wrap">
+          <div class="glass mini-player liquid-press" id="mini-player">
+            <div id="mini-art" class="w-10 h-10 rounded-full overflow-hidden shrink-0"></div>
+            <div class="min-w-0 flex-1 pr-1">
+              <div class="text-[13px] font-semibold truncate leading-tight" id="mini-title">Senja di Cisarua</div>
+              <div class="text-[11px] truncate leading-tight mt-0.5" style="color:var(--text-secondary)" id="mini-artist">Raka Pradipta</div>
+            </div>
+            <button id="mini-next-btn" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 opacity-75 hover:opacity-100 transition-opacity" style="color:var(--text-primary)" title="Berikutnya">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="17" y="5" width="2.5" height="14" rx="1"/></svg>
+            </button>
+            <button id="mini-play-btn" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:var(--accent-solid); color:var(--accent-solid-fg)">
+              <svg id="mini-play-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </button>
+            <div class="mini-progress-rail"><div class="mini-progress-fill" id="mini-progress-fill"></div></div>
+          </div>
+        </div>
+
+        <!-- =============================================================
+             FLOATING GLASS DOCK (3 Tabs) + DETACHED SEARCH CIRCLE
+             ============================================================= -->
+        <nav class="absolute left-4 right-4 bottom-4 z-30 flex items-center gap-2.5">
+          <div class="glass rounded-full p-1.5 flex-1 grid grid-cols-3 gap-1">
+            <button class="dock-btn liquid-press py-2 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all" data-tab="now" style="background:var(--accent-solid); color:var(--accent-solid-fg)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+              <span class="text-[10px] font-semibold">Now</span>
+            </button>
+            <button class="dock-btn liquid-press py-2 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all" data-tab="library" style="color:var(--text-secondary)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span class="text-[10px] font-semibold">Library</span>
+            </button>
+            <button class="dock-btn liquid-press py-2 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all" data-tab="pocket" style="color:var(--text-secondary)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span class="text-[10px] font-semibold">Pocket</span>
+            </button>
+          </div>
+
+          <button id="btn-open-search" class="glass liquid-press w-[58px] h-[58px] rounded-full flex items-center justify-center shrink-0" style="color:var(--text-primary)" aria-label="Search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+        </nav>
+
+        <!-- =============================================================
+             SEARCH GLASS SHEET
+             ============================================================= -->
+        <div class="sheet-overlay" id="search-overlay">
+          <div class="glass-strong search-sheet">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-semibold">Cari Lagu</h2>
+              <button id="btn-close-search" class="glass liquid-press w-8 h-8 rounded-full flex items-center justify-center" style="color:var(--text-primary)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 rounded-full border px-3.5 py-2.5 mb-3" style="border-color:var(--divider); background:var(--bg-surface-flat)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="search-input" type="text" placeholder="Judul, artis, atau format..." class="w-full bg-transparent outline-none text-[13px]" style="color:var(--text-primary)" />
+            </div>
+            <div class="flex-1 overflow-y-auto no-scrollbar" id="search-results"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================
+             FULL-SCREEN LIQUID GLASS PLAYER OVERLAY
+             ============================================================= -->
+        <div class="full-player" id="full-player">
+          <div class="full-player-ambient"></div>
+
+          <!-- Top Drag Handle & Header -->
+          <div class="relative z-10 pt-9 px-5 pb-2">
+            <div id="fp-drag-handle" class="w-10 h-1 rounded-full mx-auto mb-3 cursor-grab" style="background:rgba(128,128,134,0.45)"></div>
+            <div class="flex items-center justify-between">
+              <button id="btn-close-player" class="glass liquid-press w-9 h-9 rounded-full flex items-center justify-center" style="color:var(--text-primary)" aria-label="Minimize">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <span id="fp-format-badge" class="glass px-3 py-1 rounded-full text-[10px] font-semibold tracking-wider tabular-nums" style="color:var(--text-primary)">FLAC · 24-bit</span>
+              <button id="btn-pocket-lock" class="glass liquid-press w-9 h-9 rounded-full flex items-center justify-center" style="color:var(--text-primary)" title="Pocket Mode (Kunci Sentuhan)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Middle Dynamic Area: Player / Lyrics / Up Next -->
+          <div class="relative z-10 flex-1 overflow-hidden px-5 flex flex-col">
+
+            <!-- View A: Main Player -->
+            <div id="fp-view-player" class="flex-1 flex flex-col justify-between py-3">
+              <!-- Artwork with Audio-Reactive Liquid Orb & Double-Tap Seek Zones -->
+              <div class="liquid-orb-wrap my-auto">
+                <div class="orb-blob" id="orb-blob"></div>
+                <div class="orb-ring" id="orb-ring"></div>
+                <div id="fp-art-container" class="relative w-full h-full rounded-[28px] overflow-hidden" style="box-shadow: 0 26px 54px rgba(0,0,0,0.48)"></div>
+                <!-- Double-tap left/right zones -->
+                <div id="tap-seek-back" class="absolute inset-y-0 left-0 w-1/2 z-10 cursor-pointer" title="Ketuk 2x: -10 detik"></div>
+                <div id="tap-seek-fwd" class="absolute inset-y-0 right-0 w-1/2 z-10 cursor-pointer" title="Ketuk 2x: +10 detik"></div>
+                <div id="ripple-back" class="seek-ripple glass left-4">-10s</div>
+                <div id="ripple-fwd" class="seek-ripple glass right-4">+10s</div>
+              </div>
+
+              <!-- Title & Favorite -->
+              <div class="flex items-center justify-between gap-3 mt-4">
+                <div class="min-w-0">
+                  <div class="text-xl font-semibold tracking-tight truncate" id="fp-title">Senja di Cisarua</div>
+                  <div class="text-sm truncate mt-0.5" style="color:var(--text-secondary)" id="fp-artist">Raka Pradipta</div>
+                </div>
+                <button id="fp-fav-btn" class="glass liquid-press w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="color:var(--text-primary)">
+                  <svg id="fp-fav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+              </div>
+
+              <!-- Dynamic Scrubbing Progress Bar -->
+              <div class="mt-4">
+                <div class="scrub-zone" id="scrub-zone">
+                  <div class="scrub-tooltip tabular-nums" id="scrub-tooltip">0:00</div>
+                  <div class="scrub-track">
+                    <div class="scrub-fill" id="scrub-fill"></div>
+                  </div>
+                </div>
+                <div class="flex justify-between text-[11px] tabular-nums mt-0.5" style="color:var(--text-secondary)">
+                  <span id="fp-time-cur">0:00</span>
+                  <span id="fp-time-dur">3:24</span>
+                </div>
+              </div>
+
+              <!-- Transport Controls -->
+              <div class="flex items-center justify-between px-2 mt-3 mb-1">
+                <button id="fp-shuffle-btn" class="liquid-press w-9 h-9 rounded-full flex items-center justify-center transition-opacity" style="color:var(--text-secondary)" title="Shuffle">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                </button>
+                <button id="fp-prev-btn" class="liquid-press w-11 h-11 rounded-full flex items-center justify-center" style="color:var(--text-primary)">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="5" width="2.5" height="14" rx="1"/></svg>
+                </button>
+                <button id="fp-play-btn" class="glass liquid-press w-[68px] h-[68px] rounded-full flex items-center justify-center" style="background:var(--accent-solid); color:var(--accent-solid-fg); box-shadow:0 16px 34px rgba(0,0,0,0.42)">
+                  <svg id="fp-play-icon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </button>
+                <button id="fp-next-btn" class="liquid-press w-11 h-11 rounded-full flex items-center justify-center" style="color:var(--text-primary)">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="17" y="5" width="2.5" height="14" rx="1"/></svg>
+                </button>
+                <button id="fp-repeat-btn" class="liquid-press w-9 h-9 rounded-full flex items-center justify-center transition-opacity" style="color:var(--text-secondary)" title="Repeat">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- View B: Synced Lyrics with Depth Blur -->
+            <div id="fp-view-lyrics" class="hidden flex-1 overflow-y-auto no-scrollbar py-6 space-y-1">
+              <div id="lyrics-container" class="pb-16"></div>
+            </div>
+
+            <!-- View C: Up Next Queue -->
+            <div id="fp-view-queue" class="hidden flex-1 overflow-y-auto no-scrollbar py-4">
+              <div class="flex items-center justify-between mb-2 px-1">
+                <span class="text-xs font-semibold">Antrean Berikutnya</span>
+                <span class="text-[11px]" style="color:var(--text-muted)">Urutkan / putar</span>
+              </div>
+              <div id="queue-container" class="space-y-1 pb-12"></div>
+            </div>
+          </div>
+
+          <!-- Bottom Pill Switcher inside Full Player -->
+          <div class="relative z-10 px-6 pb-6 pt-2">
+            <div class="glass seg-wrap grid-cols-3" id="fp-seg">
+              <div class="seg-thumb" id="fp-seg-thumb"></div>
+              <button class="seg-btn active" data-fp="player">Player</button>
+              <button class="seg-btn" data-fp="lyrics">Lyrics</button>
+              <button class="seg-btn" data-fp="queue">Up Next</button>
+            </div>
+          </div>
+
+          <!-- Pocket Mode (Touch Lock) Overlay -->
+          <div class="pocket-lock-overlay" id="pocket-lock-overlay">
+            <div class="relative w-24 h-24 flex items-center justify-center mb-5 cursor-pointer" id="pocket-unlock-btn">
+              <svg class="absolute inset-0 -rotate-90" width="96" height="96" viewBox="0 0 96 96">
+                <circle cx="48" cy="48" r="42" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="4"/>
+                <circle id="unlock-ring" cx="48" cy="48" r="42" fill="none" stroke="#FAFAFA" stroke-width="4" stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round"/>
+              </svg>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FAFAFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3 class="text-sm font-semibold">Pocket Mode Aktif</h3>
+            <p class="text-[12px] text-zinc-400 mt-1 text-center px-8">Tekan &amp; tahan ikon gembok 1,2 dtk untuk membuka sentuhan</p>
+          </div>
+        </div>
+
+        <!-- Applying Update & Restart Overlay -->
+        <div class="restart-overlay" id="restart-overlay">
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-4 animate-soft-pulse" style="background:var(--accent-solid); color:var(--accent-solid-fg)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <div class="text-sm font-semibold" id="restart-title">Menerapkan &amp; restart...</div>
+          <div class="text-[11px] mt-1" style="color:var(--text-secondary)" id="restart-sub">Y6MPocket memuat paket terbaru</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- =================================================================
+         DESKTOP MINIMALIST "TEST CONTROLS" PANEL
+         ================================================================= -->
+    <aside class="control-panel space-y-4">
+      <div>
+        <div class="text-[10px] font-semibold uppercase tracking-[0.16em]" style="color:var(--text-muted)">Interactive Prototype</div>
+        <h2 class="text-base font-semibold tracking-tight mt-0.5">Test Controls</h2>
+        <p class="text-[11px] mt-1 leading-relaxed" style="color:var(--text-secondary)">Uji tema kaca, koneksi offline, hingga alur update langsung tanpa keluar dari preview.</p>
+      </div>
+
+      <div class="space-y-2">
+        <button class="ctrl-btn" id="ctrl-theme">
+          <span>1. Theme</span>
+          <span class="ctrl-badge" id="ctrl-theme-badge">Obsidian</span>
+        </button>
+        <button class="ctrl-btn" id="ctrl-accent">
+          <span>2. Accent Mode</span>
+          <span class="ctrl-badge" id="ctrl-accent-badge">Pure Mono</span>
+        </button>
+        <button class="ctrl-btn" id="ctrl-perf">
+          <span>3. Glass Perf</span>
+          <span class="ctrl-badge" id="ctrl-perf-badge">Smooth</span>
+        </button>
+        <button class="ctrl-btn" id="ctrl-network">
+          <span>4. Network Drop</span>
+          <span class="ctrl-badge" id="ctrl-network-badge">Online</span>
+        </button>
+        <button class="ctrl-btn" id="ctrl-ota">
+          <span>5. Trigger OTA Banner</span>
+          <span class="ctrl-badge">L1</span>
+        </button>
+        <button class="ctrl-btn" id="ctrl-fullscreen">
+          <span>6. Fullscreen App View</span>
+          <span class="ctrl-badge" id="ctrl-fs-badge">Off</span>
+        </button>
+      </div>
+
+      <div class="pt-2 border-t text-[11px] space-y-1.5" style="border-color:var(--panel-border); color:var(--text-secondary)">
+        <div class="font-semibold" style="color:var(--text-primary)">Audio Engine</div>
+        <p>Zero MP3 eksternal. Klik <b>Play</b> untuk memutar sintesis chord lo-fi ambient <b>Web Audio API</b> + visualizer &amp; 3-band EQ aktif.</p>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    /* =====================================================================
+       1. TRACK CATALOG (8 Atmospheric Monochrome Tracks)
+       ===================================================================== */
+    const TRACKS = [
+      {
+        id: 't1', title: 'Senja di Cisarua', artist: 'Raka Pradipta',
+        duration: 204, format: 'FLAC', bitrate: 'FLAC · 24-bit', source: 'local', sizeMb: 28,
+        ambient: 'rgba(148, 163, 184, 0.22)', favorite: true,
+        chords: [[220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 392], [164.81, 196, 246.94, 329.63]],
+        artSeed: 1,
+        lyrics: [
+          { t: 0, text: 'Kabut turun perlahan di kaca jendela' },
+          { t: 18, text: 'Lampu jalan mulai menyala satu per satu' },
+          { t: 38, text: 'Langkah kita melambat mengikuti senja' },
+          { t: 62, text: 'Tak perlu tergesa, malam masih panjang' },
+          { t: 88, text: 'Hanya denting pelan menemani di saku' },
+          { t: 118, text: 'Bayang pepohonan bergerak tanpa suara' },
+          { t: 148, text: 'Simpan hening ini sebelum fajar tiba' },
+          { t: 178, text: 'Senja di Cisarua, tenang dan sederhana' }
+        ]
+      },
+      {
+        id: 't2', title: 'Kaca & Hujan', artist: 'Nadia Kirana',
+        duration: 186, format: 'MP3', bitrate: 'MP3 · 320 kbps', source: 'local', sizeMb: 8,
+        ambient: 'rgba(161, 161, 170, 0.22)', favorite: true,
+        chords: [[246.94, 293.66, 369.99, 440], [196, 246.94, 293.66, 369.99], [220, 261.63, 329.63, 415.3], [164.81, 207.65, 246.94, 329.63]],
+        artSeed: 2,
+        lyrics: [
+          { t: 0, text: 'Rintik menulis garis di permukaan kaca' },
+          { t: 22, text: 'Dingin menyelinap di sela suara kota' },
+          { t: 46, text: 'Setiap tetes seperti nada yang jatuh lembut' },
+          { t: 74, text: 'Kita diam bersama tanpa banyak kata' },
+          { t: 102, text: 'Pantulan cahaya pecah jadi abu-abu' },
+          { t: 132, text: 'Hujan tak selalu meminta untuk reda' },
+          { t: 160, text: 'Cukup didengar hingga hati kembali tenang' }
+        ]
+      },
+      {
+        id: 't3', title: 'Obsidian Echo', artist: 'Y6 Sound Lab',
+        duration: 218, format: 'FLAC', bitrate: 'FLAC · 24-bit', source: 'local', sizeMb: 31,
+        ambient: 'rgba(113, 113, 122, 0.26)', favorite: false,
+        chords: [[146.83, 174.61, 220, 261.63], [130.81, 164.81, 196, 246.94], [116.54, 146.83, 174.61, 220], [110, 130.81, 164.81, 196]],
+        artSeed: 3,
+        lyrics: [
+          { t: 0, text: '[ Instrumental — Obsidian Pulse ]' },
+          { t: 28, text: 'Ruang hitam yang jernih memantulkan bunyi' },
+          { t: 58, text: 'Gema tipis berputar di batas pendengaran' },
+          { t: 94, text: 'Tanpa warna berlebih, hanya bentuk dan waktu' },
+          { t: 134, text: '[ Ambient Synth Drift ]' },
+          { t: 170, text: 'Kembali ke titik sunyi yang sama' }
+        ]
+      },
+      {
+        id: 't4', title: 'Midnight Transit', artist: 'Koma',
+        duration: 194, format: 'STREAM', bitrate: 'AAC · 256 kbps', source: 'online', cached: false, sizeMb: 11,
+        ambient: 'rgba(156, 163, 175, 0.22)', favorite: false,
+        chords: [[196, 233.08, 293.66, 349.23], [174.61, 207.65, 261.63, 311.13], [155.56, 196, 233.08, 293.66], [146.83, 174.61, 220, 261.63]],
+        artSeed: 4,
+        lyrics: [
+          { t: 0, text: 'Stasiun terakhir hampir sepi malam ini' },
+          { t: 26, text: 'Rel baja berdengung di bawah kaki kita' },
+          { t: 56, text: 'Kota berlalu seperti film hitam putih' },
+          { t: 88, text: 'Earphone terpasang, dunia jadi jauh' },
+          { t: 124, text: 'Tiba di rumah saat jam tepat tengah malam' },
+          { t: 158, text: 'Perjalanan selesai, lagu tetap terputar' }
+        ]
+      },
+      {
+        id: 't5', title: 'Kopi Dingin 02:14', artist: 'Hening',
+        duration: 172, format: 'MP3', bitrate: 'MP3 · 320 kbps', source: 'local', sizeMb: 7,
+        ambient: 'rgba(168, 162, 158, 0.24)', favorite: true,
+        chords: [[261.63, 311.13, 392, 466.16], [233.08, 293.66, 349.23, 440], [207.65, 261.63, 311.13, 392], [196, 246.94, 293.66, 349.23]],
+        artSeed: 5,
+        lyrics: [
+          { t: 0, text: 'Cangkir kedua sudah tak lagi hangat' },
+          { t: 24, text: 'Layar redup menyala di sudut meja' },
+          { t: 52, text: 'Satu baris kode, satu tarik napas' },
+          { t: 84, text: 'Malam terlalu tenang untuk dilewatkan' },
+          { t: 118, text: 'Detik berjalan pelan di pukul dua empat belas' },
+          { t: 146, text: 'Simpan sisa kopi untuk nanti pagi' }
+        ]
+      },
+      {
+        id: 't6', title: 'Glass Horizon', artist: 'Mono Field',
+        duration: 230, format: 'STREAM', bitrate: 'FLAC · Stream', source: 'online', cached: false, sizeMb: 24,
+        ambient: 'rgba(148, 163, 184, 0.20)', favorite: false,
+        chords: [[174.61, 220, 261.63, 329.63], [164.81, 196, 246.94, 329.63], [146.83, 174.61, 220, 261.63], [130.81, 164.81, 196, 246.94]],
+        artSeed: 6,
+        lyrics: [
+          { t: 0, text: 'Garis cakrawala tipis seperti kaca' },
+          { t: 32, text: 'Cahaya pagi membiaskan suara jauh' },
+          { t: 68, text: 'Kita melangkah di permukaan bening' },
+          { t: 108, text: 'Tenang di luar, bergelombang di dalam' },
+          { t: 148, text: 'Biar angin merapikan semua sisa bising' },
+          { t: 190, text: 'Horizon kembali bersih tanpa warna' }
+        ]
+      },
+      {
+        id: 't7', title: 'Subtle Static', artist: 'Looma',
+        duration: 164, format: 'STREAM', bitrate: 'AAC · 256 kbps', source: 'online', cached: false, sizeMb: 9,
+        ambient: 'rgba(161, 161, 170, 0.20)', favorite: false,
+        chords: [[220, 261.63, 329.63, 392], [207.65, 261.63, 311.13, 392], [196, 246.94, 293.66, 369.99], [174.61, 220, 261.63, 329.63]],
+        artSeed: 7,
+        lyrics: [
+          { t: 0, text: 'Desis tipis vinyl di awal malam' },
+          { t: 28, text: 'Tak sempurna, namun terasa nyata' },
+          { t: 62, text: 'Sinyal lemah tetap bisa menemukan arah' },
+          { t: 98, text: 'Putar ulang kenangan dalam mono' },
+          { t: 132, text: 'Sunyi kembali mengambil alih' }
+        ]
+      },
+      {
+        id: 't8', title: 'Ruang Sunyi', artist: 'Tepi Kota',
+        duration: 210, format: 'FLAC', bitrate: 'FLAC · 16-bit', source: 'local', sizeMb: 22,
+        ambient: 'rgba(120, 113, 108, 0.22)', favorite: false,
+        chords: [[130.81, 164.81, 196, 246.94], [146.83, 174.61, 220, 261.63], [164.81, 196, 246.94, 329.63], [110, 130.81, 164.81, 196]],
+        artSeed: 8,
+        lyrics: [
+          { t: 0, text: 'Di balik pintu ini semua suara mereda' },
+          { t: 30, text: 'Hanya napas dan detak waktu yang tersisa' },
+          { t: 64, text: 'Tak ada layar yang memanggil nama' },
+          { t: 102, text: 'Ruang sunyi jadi tempat pulang paling jujur' },
+          { t: 144, text: 'Biarkan lagu mengalir pelan sampai habis' },
+          { t: 180, text: 'Besok kita mulai lagi dengan tenang' }
+        ]
+      }
+    ];
+
+    const PLAYLISTS = [
+      { id: 'p1', name: 'Fokus Hening', desc: 'Instrument & lo-fi tenang untuk kerja', tracks: ['t1', 't3', 't5', 't8'] },
+      { id: 'p2', name: 'Perjalanan Malam', desc: 'Teman transit & hujan di kaca', tracks: ['t2', 't4', 't6', 't7'] },
+      { id: 'p3', name: 'Offline Saku', desc: 'Koleksi lokal siap putar tanpa sinyal', tracks: ['t1', 't2', 't3', 't5', 't8'] }
+    ];
+
+    /* Procedural Minimalist Monochrome SVG Artwork Generator */
+    function generateArtSVG(seed, rounded = false) {
+      const shapes = [
+        `<rect width="100" height="100" fill="#18181B"/><circle cx="50" cy="54" r="34" fill="none" stroke="#FAFAFA" stroke-opacity="0.24" stroke-width="0.8"/><circle cx="50" cy="54" r="22" fill="#FAFAFA" fill-opacity="0.14"/><line x1="0" y1="68" x2="100" y2="68" stroke="#FAFAFA" stroke-opacity="0.4" stroke-width="0.7"/>`,
+        `<rect width="100" height="100" fill="#141416"/><line x1="22" y1="0" x2="14" y2="100" stroke="#FAFAFA" stroke-opacity="0.16" stroke-width="0.8"/><line x1="48" y1="0" x2="40" y2="100" stroke="#FAFAFA" stroke-opacity="0.28" stroke-width="0.8"/><line x1="74" y1="0" x2="66" y2="100" stroke="#FAFAFA" stroke-opacity="0.14" stroke-width="0.8"/><circle cx="50" cy="50" r="18" fill="none" stroke="#FAFAFA" stroke-opacity="0.65" stroke-width="1"/>`,
+        `<rect width="100" height="100" fill="#0F0F11"/><polygon points="50,16 82,78 18,78" fill="none" stroke="#FAFAFA" stroke-opacity="0.35" stroke-width="0.9"/><polygon points="50,28 70,68 30,68" fill="#FAFAFA" fill-opacity="0.12"/>`,
+        `<rect width="100" height="100" fill="#18181B"/><rect x="18" y="24" width="64" height="52" rx="26" fill="none" stroke="#FAFAFA" stroke-opacity="0.3" stroke-width="1"/><rect x="30" y="36" width="40" height="28" rx="14" fill="#FAFAFA" fill-opacity="0.18"/>`,
+        `<rect width="100" height="100" fill="#1C1917"/><circle cx="50" cy="50" r="28" fill="none" stroke="#FAFAFA" stroke-opacity="0.22" stroke-width="6"/><circle cx="50" cy="50" r="14" fill="#FAFAFA" fill-opacity="0.2"/>`,
+        `<rect width="100" height="100" fill="#121215"/><path d="M0,58 Q25,38 50,58 T100,58" fill="none" stroke="#FAFAFA" stroke-opacity="0.45" stroke-width="1"/><path d="M0,66 Q25,46 50,66 T100,66" fill="none" stroke="#FAFAFA" stroke-opacity="0.2" stroke-width="0.8"/><circle cx="72" cy="28" r="7" fill="#FAFAFA" fill-opacity="0.5"/>`,
+        `<rect width="100" height="100" fill="#161619"/><rect x="20" y="20" width="60" height="60" rx="8" fill="none" stroke="#FAFAFA" stroke-opacity="0.22" stroke-width="0.8"/><line x1="20" y1="50" x2="80" y2="50" stroke="#FAFAFA" stroke-opacity="0.4" stroke-width="0.8"/><circle cx="50" cy="50" r="10" fill="#FAFAFA" fill-opacity="0.3"/>`,
+        `<rect width="100" height="100" fill="#141414"/><circle cx="38" cy="46" r="20" fill="#FAFAFA" fill-opacity="0.14"/><circle cx="62" cy="54" r="20" fill="none" stroke="#FAFAFA" stroke-opacity="0.36" stroke-width="0.9"/>`
+      ];
+      const idx = (seed - 1) % shapes.length;
+      return `<svg viewBox="0 0 100 100" class="w-full h-full block" style="border-radius:${rounded ? '50%' : '0'}">${shapes[idx]}</svg>`;
+    }
+
+    /* =====================================================================
+       2. APP STATE
+       ===================================================================== */
+    const state = {
+      currentTab: 'now',
+      libFilter: 'local',
+      selectedPlaylistId: null,
+      fpView: 'player',
+      queue: TRACKS.map(t => t.id),
+      currentId: 't1',
+      isPlaying: false,
+      currentTime: 24,
+      shuffle: false,
+      repeat: false,
+      theme: 'obsidian',       // 'obsidian' | 'frost'
+      accentMode: 'mono',      // 'mono' | 'ambient'
+      perfMode: 'smooth',      // 'smooth' | 'lite'
+      offlineOnly: false,
+      networkOnline: true,
+      audioEnabled: true,
+      sleepMinutes: 0,
+      sleepSecondsLeft: 0,
+      appVersion: 'v1.0.0',
+      otaBuild: 1,
+      updateLayer: 'L1',       // 'L1' | 'L2'
+      updateStage: 'idle',     // 'idle' | 'checking' | 'available' | 'downloading' | 'done'
+      fullscreen: false
+    };
+
+    /* Helpers */
+    const $ = id => document.getElementById(id);
+    function getTrack(id) { return TRACKS.find(t => t.id === id) || TRACKS[0]; }
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r < 10 ? '0' : ''}${r}`;
+    }
+    function isPlayable(track) {
+      if (track.source === 'local' || track.cached) return true;
+      return state.networkOnline && !state.offlineOnly;
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = $('app-toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    /* =====================================================================
+       3. WEB AUDIO API — Zero-dependency Warm Lo-Fi Ambient Synthesizer
+       ===================================================================== */
+    const audioEngine = {
+      ctx: null,
+      masterGain: null,
+      eqLow: null,
+      eqMid: null,
+      eqHigh: null,
+      analyser: null,
+      dataArr: null,
+      chordInterval: null,
+      chordStep: 0,
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+
+        this.eqLow = this.ctx.createBiquadFilter();
+        this.eqLow.type = 'lowshelf';
+        this.eqLow.frequency.value = 180;
+
+        this.eqMid = this.ctx.createBiquadFilter();
+        this.eqMid.type = 'peaking';
+        this.eqMid.frequency.value = 1100;
+        this.eqMid.Q.value = 1;
+
+        this.eqHigh = this.ctx.createBiquadFilter();
+        this.eqHigh.type = 'highshelf';
+        this.eqHigh.frequency.value = 4200;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = state.audioEnabled ? 0.16 : 0;
+
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 64;
+        this.dataArr = new Uint8Array(this.analyser.frequencyBinCount);
+
+        this.eqLow.connect(this.eqMid);
+        this.eqMid.connect(this.eqHigh);
+        this.eqHigh.connect(this.analyser);
+        this.analyser.connect(this.masterGain);
+        this.masterGain.connect(this.ctx.destination);
+      },
+
+      playChord(freqs) {
+        if (!this.ctx || !state.isPlaying) return;
+        const now = this.ctx.currentTime;
+        const dur = 3.6;
+
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+          // Subtle warm drift
+          osc.detune.setValueAtTime((idx - 1.5) * 4, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(idx === 0 ? 0.24 : 0.11, now + 0.45);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          osc.connect(gain);
+          gain.connect(this.eqLow);
+          osc.start(now);
+          osc.stop(now + dur + 0.1);
+        });
+      },
+
+      start() {
+        try {
+          this.init();
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) {}
+        this.stopLoop();
+        const track = getTrack(state.currentId);
+        this.chordStep = 0;
+        if (this.ctx) this.playChord(track.chords[0]);
+        this.chordInterval = setInterval(() => {
+          if (!state.isPlaying || !this.ctx) return;
+          const t = getTrack(state.currentId);
+          this.chordStep = (this.chordStep + 1) % t.chords.length;
+          this.playChord(t.chords[this.chordStep]);
+        }, 3200);
+      },
+
+      stopLoop() {
+        if (this.chordInterval) {
+          clearInterval(this.chordInterval);
+          this.chordInterval = null;
+        }
+      },
+
+      setMuted(muted) {
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.16, this.ctx.currentTime, 0.08);
+        }
+      },
+
+      setEQ(band, db) {
+        if (!this.ctx) return;
+        const val = parseFloat(db);
+        if (band === 'low' && this.eqLow) this.eqLow.gain.setTargetAtTime(val, this.ctx.currentTime, 0.06);
+        if (band === 'mid' && this.eqMid) this.eqMid.gain.setTargetAtTime(val, this.ctx.currentTime, 0.06);
+        if (band === 'high' && this.eqHigh) this.eqHigh.gain.setTargetAtTime(val, this.ctx.currentTime, 0.06);
+      },
+
+      getEnergy() {
+        if (this.analyser && this.dataArr && state.isPlaying && state.audioEnabled) {
+          this.analyser.getByteFrequencyData(this.dataArr);
+          let sum = 0;
+          for (let i = 0; i < 12; i++) sum += this.dataArr[i];
+          return Math.min(1, sum / (12 * 255));
+        }
+        if (state.isPlaying) {
+          return 0.25 + 0.15 * Math.sin(Date.now() * 0.004);
+        }
+        return 0;
+      }
+    };
+
+    /* =====================================================================
+       4. RENDERERS
+       ===================================================================== */
+    function renderAll() {
+      const track = getTrack(state.currentId);
+      // Ambient tint variable
+      document.documentElement.style.setProperty('--ambient-color', track.ambient);
+
+      renderHeaderStatus();
+      renderNowTab();
+      renderLibraryTab();
+      renderMiniAndHero();
+      renderFullPlayer();
+      renderPocketStats();
+    }
+
+    function renderHeaderStatus() {
+      const isOnline = state.networkOnline && !state.offlineOnly;
+      const label = state.offlineOnly ? 'Offline Only' : (state.networkOnline ? 'Online · Hybrid' : 'Offline');
+      $('conn-label').textContent = label;
+      $('conn-dot').style.opacity = isOnline ? '1' : '0.35';
+      $('status-wifi-icon').style.opacity = state.networkOnline ? '1' : '0.25';
+      $('ctrl-network-badge').textContent = isOnline ? 'Online' : 'Offline';
+    }
+
+    function renderMiniAndHero() {
+      const t = getTrack(state.currentId);
+      const pct = t.duration > 0 ? Math.min(100, (state.currentTime / t.duration) * 100) : 0;
+      const playSvg = state.isPlaying
+        ? `<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>`
+        : `<polygon points="6 4 20 12 6 20 6 4"/>`;
+
+      // Hero card
+      $('hero-art').innerHTML = generateArtSVG(t.artSeed, false);
+      $('hero-title').textContent = t.title;
+      $('hero-artist').textContent = t.artist;
+      $('hero-format').textContent = t.cached ? 'CACHED' : t.format;
+      $('hero-progress').style.width = `${pct}%`;
+      $('hero-play-icon').innerHTML = playSvg;
+
+      // Mini player
+      $('mini-art').innerHTML = generateArtSVG(t.artSeed, true);
+      $('mini-title').textContent = t.title;
+      $('mini-artist').textContent = t.artist;
+      $('mini-progress-fill').style.width = `${pct}%`;
+      $('mini-play-icon').innerHTML = playSvg;
+
+      // Full player play icon
+      $('fp-play-icon').innerHTML = playSvg;
+    }
+
+    function renderNowTab() {
+      $('now-version-badge').textContent = state.appVersion;
+      const offlineTracks = TRACKS.filter(t => t.source === 'local' || t.cached);
+      const favCount = TRACKS.filter(t => t.favorite).length;
+      $('stat-offline-count').textContent = offlineTracks.length;
+      $('stat-fav-count').textContent = favCount;
+
+      $('now-offline-row').innerHTML = offlineTracks.map(t => `
+        <div class="w-32 shrink-0 cursor-pointer liquid-press" onclick="selectAndPlay('${t.id}')">
+          <div class="w-32 h-32 rounded-2xl overflow-hidden mb-1.5" style="box-shadow:0 8px 20px rgba(0,0,0,0.22)">
+            ${generateArtSVG(t.artSeed)}
+          </div>
+          <div class="text-xs font-semibold truncate">${t.title}</div>
+          <div class="text-[11px] truncate" style="color:var(--text-secondary)">${t.artist}</div>
+        </div>
+      `).join('');
+
+      const recent = TRACKS.slice(0, 4);
+      $('now-recent-list').innerHTML = recent.map(t => createFlatTrackRow(t)).join('');
+    }
+
+    function createFlatTrackRow(t, showQueueControls = false, qIdx = 0) {
+      const playable = isPlayable(t);
+      const isCurrent = t.id === state.currentId;
+      const badge = t.source === 'online'
+        ? (t.cached ? 'CACHED' : 'STREAM')
+        : t.format;
+
+      const downloadBtn = (t.source === 'online' && !t.cached)
+        ? `<button class="p-1.5 rounded-full hover:bg-white/10 shrink-0" onclick="event.stopPropagation(); downloadTrackOffline('${t.id}', this)" title="Simpan Offline">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>`
+        : '';
+
+      return `
+        <div class="track-row ${isCurrent ? 'is-active' : ''} ${!playable ? 'is-offline-dim' : ''}" onclick="selectAndPlay('${t.id}')">
+          <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0 relative">
+            ${generateArtSVG(t.artSeed)}
+            ${isCurrent && state.isPlaying ? `<div class="absolute inset-0 bg-black/40 flex items-center justify-center"><span class="w-2 h-2 rounded-full bg-white animate-soft-pulse"></span></div>` : ''}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-semibold truncate">${t.title}</div>
+            <div class="flex items-center gap-1.5 text-[11px] truncate mt-0.5" style="color:var(--text-secondary)">
+              <span class="truncate">${t.artist}</span>
+              <span>·</span>
+              <span class="text-[9px] font-semibold tracking-wider uppercase">${!playable ? 'Offline' : badge}</span>
+            </div>
+          </div>
+          ${showQueueControls ? `
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button class="p-1 opacity-70 hover:opacity-100" onclick="event.stopPropagation(); moveQueue(${qIdx}, -1)" title="Naik">↑</button>
+              <button class="p-1 opacity-70 hover:opacity-100" onclick="event.stopPropagation(); moveQueue(${qIdx}, 1)" title="Turun">↓</button>
+              <button class="p-1 opacity-70 hover:opacity-100" onclick="event.stopPropagation(); removeQueue(${qIdx})" title="Hapus">×</button>
+            </div>
+          ` : `
+            ${downloadBtn}
+            <button class="p-1.5 rounded-full shrink-0" onclick="event.stopPropagation(); toggleFavorite('${t.id}')" style="color:${t.favorite ? 'var(--text-primary)' : 'var(--text-muted)'}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="${t.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+          `}
+        </div>
+      `;
+    }
+
+    function renderLibraryTab() {
+      const container = $('library-content');
+      const isOnline = state.networkOnline && !state.offlineOnly;
+      $('lib-offline-note').classList.toggle('hidden', !(!isOnline && state.libFilter === 'online'));
+
+      if (state.libFilter === 'playlists') {
+        if (state.selectedPlaylistId) {
+          const pl = PLAYLISTS.find(p => p.id === state.selectedPlaylistId);
+          const list = pl.tracks.map(id => getTrack(id));
+          $('lib-count-label').textContent = `${list.length} lagu`;
+          container.innerHTML = `
+            <button class="text-xs font-medium mb-3 flex items-center gap-1" style="color:var(--text-secondary)" onclick="state.selectedPlaylistId=null; renderLibraryTab();">
+              ← Kembali ke Playlists
+            </button>
+            <div class="mb-3 px-1">
+              <div class="text-base font-semibold">${pl.name}</div>
+              <div class="text-[11px]" style="color:var(--text-secondary)">${pl.desc}</div>
+            </div>
+            <div>${list.map(t => createFlatTrackRow(t)).join('')}</div>
+          `;
+          return;
+        }
+        $('lib-count-label').textContent = `${PLAYLISTS.length} playlist`;
+        container.innerHTML = PLAYLISTS.map(pl => `
+          <div class="track-row" onclick="state.selectedPlaylistId='${pl.id}'; renderLibraryTab();">
+            <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${generateArtSVG(getTrack(pl.tracks[0]).artSeed)}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[14px] font-semibold truncate">${pl.name}</div>
+              <div class="text-[11px] truncate mt-0.5" style="color:var(--text-secondary)">${pl.desc} · ${pl.tracks.length} lagu</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        `).join('');
+        return;
+      }
+
+      let filtered = TRACKS;
+      if (state.libFilter === 'local') filtered = TRACKS.filter(t => t.source === 'local' || t.cached);
+      if (state.libFilter === 'online') filtered = TRACKS.filter(t => t.source === 'online');
+      if (state.libFilter === 'favorites') filtered = TRACKS.filter(t => t.favorite);
+
+      $('lib-count-label').textContent = `${filtered.length} lagu`;
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-xs" style="color:var(--text-muted)">Belum ada lagu di kategori ini.</div>`;
+      } else {
+        container.innerHTML = filtered.map(t => createFlatTrackRow(t)).join('');
+      }
+    }
+
+    function renderFullPlayer() {
+      const t = getTrack(state.currentId);
+      $('fp-format-badge').textContent = t.cached ? 'CACHED · Offline' : t.bitrate;
+      $('fp-art-container').innerHTML = generateArtSVG(t.artSeed);
+      $('fp-title').textContent = t.title;
+      $('fp-artist').textContent = t.artist;
+      $('fp-time-cur').textContent = formatTime(state.currentTime);
+      $('fp-time-dur').textContent = formatTime(t.duration);
+      const pct = t.duration > 0 ? Math.min(100, (state.currentTime / t.duration) * 100) : 0;
+      $('scrub-fill').style.width = `${pct}%`;
+
+      $('fp-fav-icon').setAttribute('fill', t.favorite ? 'currentColor' : 'none');
+      $('fp-shuffle-btn').style.color = state.shuffle ? 'var(--text-primary)' : 'var(--text-secondary)';
+      $('fp-shuffle-btn').style.opacity = state.shuffle ? '1' : '0.5';
+      $('fp-repeat-btn').style.color = state.repeat ? 'var(--text-primary)' : 'var(--text-secondary)';
+      $('fp-repeat-btn').style.opacity = state.repeat ? '1' : '0.5';
+
+      renderLyrics();
+      renderQueue();
+    }
+
+    function renderLyrics() {
+      const t = getTrack(state.currentId);
+      let activeIdx = 0;
+      t.lyrics.forEach((line, i) => {
+        if (state.currentTime >= line.t) activeIdx = i;
+      });
+      $('lyrics-container').innerHTML = t.lyrics.map((line, i) => {
+        const diff = Math.abs(i - activeIdx);
+        const cls = i === activeIdx ? 'active' : (diff === 1 ? 'near' : '');
+        return `<div class="lyric-line ${cls}" onclick="seekTo(${line.t})">${line.text}</div>`;
+      }).join('');
+    }
+
+    function renderQueue() {
+      const items = state.queue.map(id => getTrack(id));
+      $('queue-container').innerHTML = items.map((t, i) => createFlatTrackRow(t, true, i)).join('');
+    }
+
+    function renderPocketStats() {
+      const cachedMb = TRACKS.filter(t => t.source === 'online' && t.cached).reduce((s, t) => s + t.sizeMb, 0);
+      $('cache-label').textContent = `${cachedMb} MB / 500 MB`;
+      $('cache-bar').style.width = `${Math.max(2, Math.min(100, (cachedMb / 500) * 100))}%`;
+      $('upd-current-version').textContent = `Versi saat ini: ${state.appVersion} · OTA #${state.otaBuild}`;
+    }
+
+    /* Segmented thumb positioner */
+    function updateSegThumb(containerId, thumbId, index, total) {
+      const wrap = $(containerId);
+      const thumb = $(thumbId);
+      if (!wrap || !thumb) return;
+      const innerW = wrap.clientWidth - 8;
+      const w = innerW / total;
+      thumb.style.width = `${w}px`;
+      thumb.style.transform = `translateX(${index * w}px)`;
+    }
+
+    /* =====================================================================
+       5. INTERACTION LOGIC
+       ===================================================================== */
+    function switchTab(tab) {
+      state.currentTab = tab;
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+      $(`tab-${tab}`).classList.add('active');
+      $('app-scroll').scrollTop = 0;
+
+      document.querySelectorAll('.dock-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.style.background = active ? 'var(--accent-solid)' : 'transparent';
+        btn.style.color = active ? 'var(--accent-solid-fg)' : 'var(--text-secondary)';
+      });
+
+      if (tab === 'library') {
+        const filters = ['local', 'online', 'playlists', 'favorites'];
+        setTimeout(() => updateSegThumb('lib-seg', 'lib-seg-thumb', filters.indexOf(state.libFilter), 4), 20);
+      }
+    }
+
+    function setLibFilter(filter) {
+      state.libFilter = filter;
+      state.selectedPlaylistId = null;
+      const filters = ['local', 'online', 'playlists', 'favorites'];
+      document.querySelectorAll('#lib-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+      updateSegThumb('lib-seg', 'lib-seg-thumb', filters.indexOf(filter), 4);
+      renderLibraryTab();
+    }
+
+    function selectAndPlay(id) {
+      const t = getTrack(id);
+      if (!isPlayable(t)) {
+        showToast('Offline — lagu online dilewati');
+        return;
+      }
+      state.currentId = id;
+      state.currentTime = 0;
+      state.isPlaying = true;
+      audioEngine.start();
+      renderAll();
+    }
+
+    function togglePlay() {
+      const t = getTrack(state.currentId);
+      if (!state.isPlaying && !isPlayable(t)) {
+        nextTrack(true);
+        return;
+      }
+      state.isPlaying = !state.isPlaying;
+      if (state.isPlaying) {
+        audioEngine.start();
+      } else {
+        audioEngine.stopLoop();
+      }
+      renderMiniAndHero();
+      renderLibraryTab();
+    }
+
+    function nextTrack(autoFallback = false) {
+      const len = state.queue.length;
+      if (len === 0) return;
+      let idx = state.queue.indexOf(state.currentId);
+      let tries = 0;
+      while (tries < len) {
+        idx = state.shuffle ? Math.floor(Math.random() * len) : (idx + 1) % len;
+        const candidate = getTrack(state.queue[idx]);
+        if (isPlayable(candidate)) {
+          state.currentId = candidate.id;
+          state.currentTime = 0;
+          if (state.isPlaying) audioEngine.start();
+          if (autoFallback) showToast(`Auto-Fallback → ${candidate.title}`);
+          renderAll();
+          return;
+        }
+        tries++;
+      }
+      state.isPlaying = false;
+      audioEngine.stopLoop();
+      showToast('Tidak ada lagu offline tersisa');
+      renderAll();
+    }
+
+    function prevTrack() {
+      if (state.currentTime > 4) {
+        state.currentTime = 0;
+        renderMiniAndHero();
+        renderFullPlayer();
+        return;
+      }
+      const len = state.queue.length;
+      let idx = state.queue.indexOf(state.currentId);
+      idx = (idx - 1 + len) % len;
+      state.currentId = state.queue[idx];
+      state.currentTime = 0;
+      if (state.isPlaying) audioEngine.start();
+      renderAll();
+    }
+
+    function seekTo(sec) {
+      const t = getTrack(state.currentId);
+      state.currentTime = Math.max(0, Math.min(t.duration, sec));
+      renderMiniAndHero();
+      renderFullPlayer();
+    }
+
+    function toggleFavorite(id) {
+      const t = getTrack(id);
+      t.favorite = !t.favorite;
+      showToast(t.favorite ? 'Ditambahkan ke Favorit' : 'Dihapus dari Favorit');
+      renderAll();
+    }
+
+    function moveQueue(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.queue.length) return;
+      const tmp = state.queue[idx];
+      state.queue[idx] = state.queue[target];
+      state.queue[target] = tmp;
+      renderQueue();
+    }
+
+    function removeQueue(idx) {
+      if (state.queue.length <= 1) return;
+      state.queue.splice(idx, 1);
+      renderQueue();
+    }
+
+    /* Animated circular download progress -> Cache Offline */
+    function downloadTrackOffline(id, btnEl) {
+      const t = getTrack(id);
+      if (t.cached || t.source === 'local') return;
+      let pct = 0;
+      btnEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" class="-rotate-90"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="2.5"/><circle class="dl-ring" cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="56.5" stroke-dashoffset="56.5"/></svg>`;
+      const ring = btnEl.querySelector('.dl-ring');
+      const timer = setInterval(() => {
+        pct += 14;
+        if (ring) ring.style.strokeDashoffset = `${56.5 * (1 - Math.min(100, pct) / 100)}`;
+        if (pct >= 100) {
+          clearInterval(timer);
+          t.cached = true;
+          showToast(`${t.title} disimpan offline`);
+          renderAll();
+        }
+      }, 90);
+    }
+
+    /* Full Player Open/Close & View Switcher */
+    function openFullPlayer() {
+      $('full-player').classList.add('open');
+      const views = ['player', 'lyrics', 'queue'];
+      setTimeout(() => updateSegThumb('fp-seg', 'fp-seg-thumb', views.indexOf(state.fpView), 3), 40);
+    }
+    function closeFullPlayer() {
+      $('full-player').classList.remove('open');
+    }
+    function setFpView(view) {
+      state.fpView = view;
+      const views = ['player', 'lyrics', 'queue'];
+      document.querySelectorAll('#fp-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.fp === view));
+      updateSegThumb('fp-seg', 'fp-seg-thumb', views.indexOf(view), 3);
+      $('fp-view-player').classList.toggle('hidden', view !== 'player');
+      $('fp-view-lyrics').classList.toggle('hidden', view !== 'lyrics');
+      $('fp-view-queue').classList.toggle('hidden', view !== 'queue');
+    }
+
+    /* Theme / Accent / Perf / Network Toggles */
+    function toggleTheme() {
+      state.theme = state.theme === 'obsidian' ? 'frost' : 'obsidian';
+      document.documentElement.classList.toggle('theme-frost', state.theme === 'frost');
+      $('label-theme').textContent = state.theme === 'obsidian' ? 'Obsidian (Dark)' : 'Frost (Light)';
+      $('ctrl-theme-badge').textContent = state.theme === 'obsidian' ? 'Obsidian' : 'Frost';
+    }
+    function toggleAccent() {
+      state.accentMode = state.accentMode === 'mono' ? 'ambient' : 'mono';
+      document.documentElement.classList.toggle('accent-ambient', state.accentMode === 'ambient');
+      $('toggle-ambient-accent').classList.toggle('on', state.accentMode === 'ambient');
+      $('label-accent').textContent = state.accentMode === 'mono' ? 'Pure Mono' : 'Soft Ambient Tint';
+      $('ctrl-accent-badge').textContent = state.accentMode === 'mono' ? 'Pure Mono' : 'Ambient';
+    }
+    function togglePerf() {
+      state.perfMode = state.perfMode === 'smooth' ? 'lite' : 'smooth';
+      document.documentElement.classList.toggle('perf-lite', state.perfMode === 'lite');
+      $('toggle-lite-glass').classList.toggle('on', state.perfMode === 'lite');
+      $('label-perf').textContent = state.perfMode === 'smooth' ? 'Smooth Glass' : 'Lite Glass (60fps)';
+      $('ctrl-perf-badge').textContent = state.perfMode === 'smooth' ? 'Smooth' : 'Lite';
+    }
+    function toggleNetwork() {
+      state.networkOnline = !state.networkOnline;
+      if (!state.networkOnline && state.isPlaying && !isPlayable(getTrack(state.currentId))) {
+        nextTrack(true);
+      }
+      showToast(state.networkOnline ? 'Koneksi kembali Online' : 'Koneksi terputus — Mode Offline');
+      renderAll();
+    }
+
+    /* =====================================================================
+       6. APP UPDATE CENTER (Dual Layer: L1 OTA & L2 APK GitHub)
+       ===================================================================== */
+    function setUpdateLayer(layer) {
+      state.updateLayer = layer;
+      const isL1 = layer === 'L1';
+      $('sim-l1-btn').style.background = isL1 ? 'var(--accent-solid)' : 'transparent';
+      $('sim-l1-btn').style.color = isL1 ? 'var(--accent-solid-fg)' : 'var(--text-secondary)';
+      $('sim-l2-btn').style.background = !isL1 ? 'var(--accent-solid)' : 'transparent';
+      $('sim-l2-btn').style.color = !isL1 ? 'var(--accent-solid-fg)' : 'var(--text-secondary)';
+
+      $('upd-changelog-title').textContent = isL1 ? 'Catatan Rilis v1.0.1 (OTA Cepat)' : 'Catatan Rilis v1.2.0 (APK GitHub)';
+      $('upd-changelog-list').innerHTML = isL1
+        ? `<li>Animasi specular shimmer lebih halus di 120Hz</li><li>Optimasi memori SQLite cache offline</li><li>Tanpa unduh ulang APK — restart 2 detik</li>`
+        : `<li>Pembaruan plugin native background audio Android 15</li><li>Dukungan lirik eksternal .lrc otomatis</li><li>Installer APK langsung dari GitHub Releases</li>`;
+      $('ota-banner-title').textContent = isL1 ? 'Update v1.0.1 tersedia' : 'APK v1.2.0 tersedia';
+      $('ota-banner-sub').textContent = isL1 ? 'L1 Expo Update · Siap diterapkan' : 'L2 GitHub Release · Install APK';
+    }
+
+    function runUpdateFlow() {
+      const btnText = $('upd-btn-text');
+      const btnIcon = $('upd-btn-icon');
+
+      if (state.updateStage === 'idle') {
+        state.updateStage = 'checking';
+        btnIcon.classList.add('animate-spin-slow');
+        btnText.textContent = 'Memeriksa rilis terbaru...';
+        setTimeout(() => {
+          btnIcon.classList.remove('animate-spin-slow');
+          state.updateStage = 'available';
+          btnText.textContent = state.updateLayer === 'L1' ? 'Unduh & Terapkan OTA' : 'Unduh & Install APK v1.2.0';
+          showToast('Pembaruan ditemukan!');
+        }, 900);
+        return;
+      }
+
+      if (state.updateStage === 'available') {
+        state.updateStage = 'downloading';
+        $('upd-progress-wrap').classList.remove('hidden');
+        btnText.textContent = 'Mengunduh paket...';
+        let pct = 0;
+        const iv = setInterval(() => {
+          pct += 8;
+          if (pct > 100) pct = 100;
+          $('upd-progress-bar').style.width = `${pct}%`;
+          $('upd-progress-pct').textContent = `${pct}%`;
+          if (pct === 100) {
+            clearInterval(iv);
+            $('upd-progress-status').textContent = 'Paket terverifikasi';
+            $('restart-overlay').classList.add('open');
+            setTimeout(() => {
+              state.appVersion = state.updateLayer === 'L1' ? 'v1.0.1' : 'v1.2.0';
+              state.otaBuild += 1;
+              state.updateStage = 'done';
+              $('restart-overlay').classList.remove('open');
+              $('ota-banner').classList.add('hidden');
+              $('upd-progress-wrap').classList.add('hidden');
+              $('upd-progress-bar').style.width = '0%';
+              btnText.textContent = 'Y6MPocket Sudah Terbaru';
+              renderAll();
+              showToast(`✓ Berhasil diperbarui ke ${state.appVersion}`);
+            }, 1250);
+          }
+        }, 110);
+      }
+    }
+
+    function resetUpdateDemo() {
+      state.appVersion = 'v1.0.0';
+      state.otaBuild = 1;
+      state.updateStage = 'idle';
+      $('upd-progress-wrap').classList.add('hidden');
+      $('upd-progress-bar').style.width = '0%';
+      $('upd-btn-text').textContent = 'Cek & Terapkan Update';
+      renderAll();
+      showToast('Demo update di-reset ke v1.0.0');
+    }
+
+    /* =====================================================================
+       7. POINTER SPECULAR TRACKING & EVENT WIRING
+       ===================================================================== */
+    document.addEventListener('pointermove', e => {
+      const target = e.target.closest('.glass, .glass-strong');
+      if (!target) return;
+      const r = target.getBoundingClientRect();
+      target.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      target.style.setProperty('--my', `${e.clientY - r.top}px`);
+    });
+
+    // Dock & Segmented navigation
+    document.querySelectorAll('.dock-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.querySelectorAll('#lib-seg .seg-btn').forEach(btn => btn.addEventListener('click', () => setLibFilter(btn.dataset.filter)));
+    document.querySelectorAll('#fp-seg .seg-btn').forEach(btn => btn.addEventListener('click', () => setFpView(btn.dataset.fp)));
+
+    // Header connection pill
+    $('header-conn-pill').addEventListener('click', toggleNetwork);
+
+    // Hero & Mini-player
+    $('hero-play-btn').addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
+    $('hero-art').addEventListener('click', openFullPlayer);
+    $('hero-info-click').addEventListener('click', openFullPlayer);
+    $('mini-play-btn').addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
+    $('mini-next-btn').addEventListener('click', e => { e.stopPropagation(); nextTrack(); });
+    $('mini-player').addEventListener('click', openFullPlayer);
+
+    // Swipe left/right on mini-player to skip tracks
+    let mpStartX = 0;
+    $('mini-player').addEventListener('pointerdown', e => { mpStartX = e.clientX; });
+    $('mini-player').addEventListener('pointerup', e => {
+      const dx = e.clientX - mpStartX;
+      if (Math.abs(dx) > 55) {
+        e.stopPropagation();
+        if (dx < 0) nextTrack(); else prevTrack();
+      }
+    });
+
+    // Full player controls
+    $('btn-close-player').addEventListener('click', closeFullPlayer);
+    $('fp-drag-handle').addEventListener('click', closeFullPlayer);
+    $('fp-play-btn').addEventListener('click', togglePlay);
+    $('fp-next-btn').addEventListener('click', () => nextTrack());
+    $('fp-prev-btn').addEventListener('click', prevTrack);
+    $('fp-fav-btn').addEventListener('click', () => toggleFavorite(state.currentId));
+    $('fp-shuffle-btn').addEventListener('click', () => { state.shuffle = !state.shuffle; renderFullPlayer(); showToast(state.shuffle ? 'Shuffle Aktif' : 'Shuffle Nonaktif'); });
+    $('fp-repeat-btn').addEventListener('click', () => { state.repeat = !state.repeat; renderFullPlayer(); showToast(state.repeat ? 'Repeat Aktif' : 'Repeat Nonaktif'); });
+
+    // Double-tap seek left/right (-10s / +10s)
+    let lastTapBack = 0, lastTapFwd = 0;
+    $('tap-seek-back').addEventListener('click', () => {
+      const now = Date.now();
+      if (now - lastTapBack < 320) {
+        seekTo(state.currentTime - 10);
+        $('ripple-back').classList.add('show');
+        setTimeout(() => $('ripple-back').classList.remove('show'), 520);
+      }
+      lastTapBack = now;
+    });
+    $('tap-seek-fwd').addEventListener('click', () => {
+      const now = Date.now();
+      if (now - lastTapFwd < 320) {
+        seekTo(state.currentTime + 10);
+        $('ripple-fwd').classList.add('show');
+        setTimeout(() => $('ripple-fwd').classList.remove('show'), 520);
+      }
+      lastTapFwd = now;
+    });
+
+    // Dynamic Scrubbing Bar
+    const scrubZone = $('scrub-zone');
+    let isScrubbing = false;
+    function handleScrub(clientX) {
+      const rect = scrubZone.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const t = getTrack(state.currentId);
+      const targetSec = ratio * t.duration;
+      $('scrub-fill').style.width = `${ratio * 100}%`;
+      $('scrub-tooltip').style.left = `${ratio * 100}%`;
+      $('scrub-tooltip').textContent = formatTime(targetSec);
+      $('fp-time-cur').textContent = formatTime(targetSec);
+      state.currentTime = targetSec;
+    }
+    scrubZone.addEventListener('pointerdown', e => {
+      isScrubbing = true;
+      scrubZone.classList.add('scrubbing');
+      scrubZone.setPointerCapture(e.pointerId);
+      handleScrub(e.clientX);
+    });
+    scrubZone.addEventListener('pointermove', e => { if (isScrubbing) handleScrub(e.clientX); });
+    scrubZone.addEventListener('pointerup', () => { isScrubbing = false; scrubZone.classList.remove('scrubbing'); renderLyrics(); });
+
+    // Pocket Mode Touch Lock (hold 1.2s to unlock)
+    $('btn-pocket-lock').addEventListener('click', () => $('pocket-lock-overlay').classList.add('open'));
+    let unlockIv;
+    $('pocket-unlock-btn').addEventListener('pointerdown', () => {
+      let prog = 0;
+      const ring = $('unlock-ring');
+      unlockIv = setInterval(() => {
+        prog += 5;
+        ring.style.strokeDashoffset = `${264 * (1 - prog / 100)}`;
+        if (prog >= 100) {
+          clearInterval(unlockIv);
+          $('pocket-lock-overlay').classList.remove('open');
+          ring.style.strokeDashoffset = '264';
+          showToast('Pocket Mode Dibuka');
+        }
+      }, 60);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => {
+      $('pocket-unlock-btn').addEventListener(ev, () => {
+        clearInterval(unlockIv);
+        $('unlock-ring').style.strokeDashoffset = '264';
+      });
+    });
+
+    // Search Sheet
+    function renderSearch(q = '') {
+      const term = q.trim().toLowerCase();
+      const hits = TRACKS.filter(t => !term || t.title.toLowerCase().includes(term) || t.artist.toLowerCase().includes(term) || t.format.toLowerCase().includes(term));
+      $('search-results').innerHTML = hits.length
+        ? hits.map(t => createFlatTrackRow(t)).join('')
+        : `<div class="text-center py-10 text-xs" style="color:var(--text-muted)">Lagu tidak ditemukan</div>`;
+    }
+    $('btn-open-search').addEventListener('click', () => {
+      $('search-overlay').classList.add('open');
+      renderSearch($('search-input').value);
+      setTimeout(() => $('search-input').focus(), 180);
+    });
+    $('btn-close-search').addEventListener('click', () => $('search-overlay').classList.remove('open'));
+    $('search-overlay').addEventListener('click', e => { if (e.target === $('search-overlay')) $('search-overlay').classList.remove('open'); });
+    $('search-input').addEventListener('input', e => renderSearch(e.target.value));
+
+    // Pocket Settings Controls
+    $('toggle-offline-only').addEventListener('click', function () {
+      state.offlineOnly = !state.offlineOnly;
+      this.classList.toggle('on', state.offlineOnly);
+      if (state.offlineOnly && state.isPlaying && !isPlayable(getTrack(state.currentId))) nextTrack(true);
+      renderAll();
+    });
+    $('btn-pocket-theme').addEventListener('click', toggleTheme);
+    $('toggle-ambient-accent').addEventListener('click', toggleAccent);
+    $('toggle-lite-glass').addEventListener('click', togglePerf);
+    $('toggle-audio-mute').addEventListener('click', function () {
+      state.audioEnabled = !state.audioEnabled;
+      this.classList.toggle('on', state.audioEnabled);
+      audioEngine.setMuted(!state.audioEnabled);
+      $('label-audio').textContent = state.audioEnabled ? 'Aktif (Lo-Fi Chord)' : 'Mute';
+    });
+
+    // Equalizer 3-Band Sliders
+    ['low', 'mid', 'high'].forEach(band => {
+      $(`eq-${band}`).addEventListener('input', e => {
+        const val = e.target.value;
+        $(`eq-${band}-val`).textContent = `${val > 0 ? '+' : ''}${val} dB`;
+        audioEngine.setEQ(band, val);
+      });
+    });
+    $('btn-eq-reset').addEventListener('click', () => {
+      ['low', 'mid', 'high'].forEach(band => {
+        $(`eq-${band}`).value = 0;
+        $(`eq-${band}-val`).textContent = '0 dB';
+        audioEngine.setEQ(band, 0);
+      });
+      showToast('EQ dikembalikan ke Flat');
+    });
+
+    // Sleep Timer
+    document.querySelectorAll('.sleep-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const min = parseInt(pill.dataset.min, 10);
+        state.sleepMinutes = min;
+        state.sleepSecondsLeft = min * 60;
+        document.querySelectorAll('.sleep-pill').forEach(p => {
+          const active = p === pill;
+          p.style.background = active ? 'var(--accent-solid)' : 'transparent';
+          p.style.color = active ? 'var(--accent-solid-fg)' : 'var(--text-secondary)';
+          p.style.borderColor = active ? 'transparent' : 'var(--divider)';
+        });
+        $('sleep-status').textContent = min === 0 ? 'Off' : `${min}:00`;
+        showToast(min === 0 ? 'Sleep timer dimatikan' : `Sleep timer: ${min} menit`);
+      });
+    });
+
+    // Clear Cache
+    $('btn-clear-cache').addEventListener('click', () => {
+      TRACKS.forEach(t => { if (t.source === 'online') t.cached = false; });
+      renderAll();
+      showToast('Cache lagu online dibersihkan');
+    });
+
+    // Update Center Events
+    $('sim-l1-btn').addEventListener('click', () => setUpdateLayer('L1'));
+    $('sim-l2-btn').addEventListener('click', () => setUpdateLayer('L2'));
+    $('btn-check-update').addEventListener('click', runUpdateFlow);
+    $('btn-reset-update').addEventListener('click', resetUpdateDemo);
+    $('ota-banner').addEventListener('click', () => {
+      switchTab('pocket');
+      if (state.updateStage === 'idle') {
+        state.updateStage = 'available';
+        $('upd-btn-text').textContent = state.updateLayer === 'L1' ? 'Unduh & Terapkan OTA' : 'Unduh & Install APK v1.2.0';
+      }
+      setTimeout(() => $('update-center-card').scrollIntoView({ behavior: 'smooth', block: 'center' }), 200);
+    });
+
+    // Desktop Test Controls Panel
+    $('ctrl-theme').addEventListener('click', toggleTheme);
+    $('ctrl-accent').addEventListener('click', toggleAccent);
+    $('ctrl-perf').addEventListener('click', togglePerf);
+    $('ctrl-network').addEventListener('click', toggleNetwork);
+    $('ctrl-ota').addEventListener('click', () => {
+      $('ota-banner').classList.remove('hidden');
+      switchTab('now');
+      showToast('Simulasi banner OTA L1 muncul');
+    });
+    function toggleFullscreen() {
+      state.fullscreen = !state.fullscreen;
+      document.body.classList.toggle('is-fullscreen', state.fullscreen);
+      $('ctrl-fs-badge').textContent = state.fullscreen ? 'On' : 'Off';
+    }
+    $('ctrl-fullscreen').addEventListener('click', toggleFullscreen);
+    $('btn-exit-fullscreen').addEventListener('click', toggleFullscreen);
+
+    /* =====================================================================
+       8. PLAYBACK TICK & REAL-TIME ORB VISUALIZER LOOP
+       ===================================================================== */
+    setInterval(() => {
+      if (state.isPlaying && !isScrubbing) {
+        const t = getTrack(state.currentId);
+        state.currentTime += 0.25;
+        if (state.currentTime >= t.duration) {
+          if (state.repeat) {
+            state.currentTime = 0;
+            audioEngine.start();
+          } else {
+            nextTrack();
+          }
+        }
+        renderMiniAndHero();
+        if ($('full-player').classList.contains('open')) {
+          $('fp-time-cur').textContent = formatTime(state.currentTime);
+          $('scrub-fill').style.width = `${(state.currentTime / t.duration) * 100}%`;
+          if (state.fpView === 'lyrics') renderLyrics();
+        }
+      }
+    }, 250);
+
+    // Sleep timer & status clock
+    setInterval(() => {
+      const now = new Date();
+      $('status-clock').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      if (state.sleepSecondsLeft > 0) {
+        state.sleepSecondsLeft--;
+        const m = Math.floor(state.sleepSecondsLeft / 60);
+        const s = state.sleepSecondsLeft % 60;
+        $('sleep-status').textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+        if (state.sleepSecondsLeft === 0 && state.isPlaying) {
+          togglePlay();
+          showToast('Sleep timer selesai — Musik dijeda');
+        }
+      }
+    }, 1000);
+
+    // Audio-reactive monochrome liquid orb loop
+    function animateOrb() {
+      const energy = audioEngine.getEnergy();
+      const orbScale = 1 + energy * 0.24;
+      const ringScale = 1 + energy * 0.14;
+      document.documentElement.style.setProperty('--orb-scale', orbScale.toFixed(3));
+      document.documentElement.style.setProperty('--ring-scale', ringScale.toFixed(3));
+      requestAnimationFrame(animateOrb);
+    }
+
+    // Boot
+    renderAll();
+    requestAnimationFrame(animateOrb);
+  </script>
+</body>
+</html>
