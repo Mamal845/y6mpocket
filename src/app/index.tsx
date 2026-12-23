@@ -1,98 +1,265 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { type ComponentRef, useEffect, useRef } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { FloatingDock } from '@/components/glass/FloatingDock';
+import { GlassSurface } from '@/components/glass/GlassSurface';
+import { FullPlayer } from '@/components/player/FullPlayer';
+import { MiniPlayer } from '@/components/player/MiniPlayer';
+import { SearchSheet } from '@/components/player/SearchSheet';
+import { LibraryScreen } from '@/screens/LibraryScreen';
+import { NowScreen } from '@/screens/NowScreen';
+import { PocketScreen } from '@/screens/PocketScreen';
+import { useAppStore } from '@/store/useAppStore';
+import { radii, spacing } from '@/theme/tokens';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function Y6MPocketApp() {
+  const {
+    tokens,
+    accentMode,
+    perfMode,
+    activeTab,
+    setActiveTab,
+    setSearchOpen,
+    currentTrack,
+    isPlaying,
+    currentTime,
+    networkOnline,
+    offlineOnly,
+    toggleNetworkOnline,
+    togglePlay,
+    nextTrack,
+    prevTrack,
+    setFullPlayerOpen,
+    toastMessage,
+  } = useAppStore();
+
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [activeTab]);
+
+  const isOnline = networkOnline && !offlineOnly;
+  const statusLabel = offlineOnly
+    ? 'Offline Only'
+    : networkOnline
+      ? 'Online · Hybrid'
+      : 'Offline';
+
+  const topPad = Math.max(insets.top, 14);
+  const bottomPad = Math.max(insets.bottom, spacing.dockOffset);
+  const progress =
+    currentTrack.duration > 0 ? currentTime / currentTrack.duration : 0;
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <View style={[styles.root, { backgroundColor: tokens.bg }]}>
+      <StatusBar style={tokens.isDark ? 'light' : 'dark'} />
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      {/* Optional Soft Ambient Tint layer (max 0.14 opacity, off in Lite Glass) */}
+      {accentMode === 'ambient' && perfMode === 'smooth' && (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.ambientLayer,
+            { backgroundColor: currentTrack.ambient },
+          ]}
+        />
+      )}
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+      {/* Scrollable Screen Content */}
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingTop: topPad + 64,
+            paddingBottom: bottomPad + 160,
+          },
+        ]}
+      >
+        {activeTab === 'now' && <NowScreen />}
+        {activeTab === 'library' && <LibraryScreen />}
+        {activeTab === 'pocket' && <PocketScreen />}
+      </ScrollView>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+      {/* Floating Top Header Bar */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.topBar, { paddingTop: topPad + 8 }]}
+      >
+        <View style={styles.brand}>
+          <View style={[styles.brandBadge, { backgroundColor: tokens.solidBg }]}>
+            <Ionicons name="musical-notes" size={13} color={tokens.solidFg} />
+          </View>
+          <Text style={[styles.brandText, { color: tokens.textPrimary }]}>
+            Y6MPocket
+          </Text>
+        </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        <Pressable
+          onPress={toggleNetworkOnline}
+          accessibilityRole="button"
+          accessibilityLabel="Ganti mode koneksi Online atau Offline"
+        >
+          <GlassSurface
+            tokens={tokens}
+            perfMode={perfMode}
+            borderRadius={radii.pill}
+            contentStyle={styles.statusPill}
+          >
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: tokens.textPrimary,
+                  opacity: isOnline ? 1 : 0.35,
+                },
+              ]}
+            />
+            <Text style={[styles.statusText, { color: tokens.textPrimary }]}>
+              {statusLabel}
+            </Text>
+          </GlassSurface>
+        </Pressable>
+      </View>
+
+      {/* Toast Feedback */}
+      {toastMessage && (
+        <Animated.View
+          entering={FadeIn.duration(180)}
+          exiting={FadeOut.duration(180)}
+          pointerEvents="none"
+          style={[styles.toastWrap, { top: topPad + 62 }]}
+        >
+          <GlassSurface
+            tokens={tokens}
+            perfMode={perfMode}
+            variant="strong"
+            borderRadius={radii.pill}
+            contentStyle={styles.toastInner}
+          >
+            <Text style={[styles.toastText, { color: tokens.textPrimary }]}>
+              {toastMessage}
+            </Text>
+          </GlassSurface>
+        </Animated.View>
+      )}
+
+      {/* Floating Mini-Player Pill (above dock) */}
+      <MiniPlayer
+        track={currentTrack}
+        isPlaying={isPlaying}
+        progress={progress}
+        tokens={tokens}
+        perfMode={perfMode}
+        onOpenFull={() => setFullPlayerOpen(true)}
+        onTogglePlay={togglePlay}
+        onNext={() => nextTrack(false)}
+        onPrev={prevTrack}
+      />
+
+      {/* Floating Glass Dock + Detached Search Button + Bottom Fade Mask */}
+      <FloatingDock
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onOpenSearch={() => setSearchOpen(true)}
+        tokens={tokens}
+        perfMode={perfMode}
+      />
+
+      {/* Floating Search Glass Sheet */}
+      <SearchSheet />
+
+      {/* Morphing Full Player Overlay + Pocket Mode */}
+      <FullPlayer />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    justifyContent: 'center',
+  },
+  ambientLayer: {
+    position: 'absolute',
+    top: -60,
+    left: -40,
+    width: 340,
+    height: 340,
+    borderRadius: 170,
+    opacity: 0.75,
+  },
+  scrollContent: {
+    paddingHorizontal: spacing.lg,
+  },
+  topBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: 8,
     flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    justifyContent: 'space-between',
+    zIndex: 25,
   },
-  heroSection: {
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  brandBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
   },
-  title: {
-    textAlign: 'center',
+  brandText: {
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: -0.2,
   },
-  code: {
-    textTransform: 'uppercase',
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusText: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  toastWrap: {
+    position: 'absolute',
+    alignSelf: 'center',
+    zIndex: 65,
+  },
+  toastInner: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  toastText: {
+    fontSize: 12,
+    fontWeight: '500',
   },
 });
